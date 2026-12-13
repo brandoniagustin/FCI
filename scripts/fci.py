@@ -3,7 +3,10 @@ FCI: planilla diaria de la CAFCI (Cámara Argentina de Fondos Comunes de Inversi
 
 Baja la planilla (xlsx) y genera:
 - data/fondos.json   todas las clases con patrimonio: rendimientos, patrimonio, suscripciones netas, etc.
-- data/historia.json patrimonio total de la industria por tipo de fondo, un punto por día de datos.
+- data/carteras.json composición de cartera de cada fondo (ficha de la CAFCI), clasificada por tipo de activo.
+- data/historia.json patrimonio total de la industria por tipo de fondo, un punto por día de datos, con los
+                     flujos del día: suscripciones netas (cuotapartes de hoy menos las de ayer, a valor de cuotaparte),
+                     separadas en clases con ingresos y clases con rescates, y el efecto rendimiento.
 
 Uso:  python scripts/fci.py
 """
@@ -156,10 +159,15 @@ def main():
     al_dia = fondos        # todos: los que informan con atraso entran con su último patrimonio
     por_tipo = {}
     for f in al_dia:
-        t = por_tipo.setdefault(f["tipo"], {"pn": 0, "pn_ant": 0, "flujo": 0, "n": 0})
+        t = por_tipo.setdefault(f["tipo"], {"pn": 0, "pn_ant": 0, "flujo": 0, "entradas": 0, "salidas": 0, "n": 0})
         t["pn"] += f["pn_pesos"]
         t["pn_ant"] += f["pn_ant_pesos"] if f["pn_ant_pesos"] is not None else f["pn_pesos"]
         t["flujo"] += f["flujo"] or 0
+        # la planilla trae cuotapartes netas por clase: si subieron, la clase tuvo más suscripciones que rescates
+        if (f["flujo"] or 0) > 0:
+            t["entradas"] += f["flujo"]
+        else:
+            t["salidas"] += f["flujo"] or 0
         t["n"] += 1 if f["pn"] > 0 else 0
     pm = {}
     for f in al_dia:
@@ -167,6 +175,8 @@ def main():
     punto = {"fecha": fecha, "anterior": meta["anterior"],
              "total": sum(t["pn"] for t in por_tipo.values()), "total_ant": sum(t["pn_ant"] for t in por_tipo.values()),
              "flujo": sum(t["flujo"] for t in por_tipo.values()),
+             "entradas": round(sum(t["entradas"] for t in por_tipo.values())),
+             "salidas": round(sum(t["salidas"] for t in por_tipo.values())),
              "por_tipo": {k: {kk: round(vv) for kk, vv in v.items()} for k, v in por_tipo.items()},
              "por_moneda": {k: round(v) for k, v in pm.items()}}
     punto["total"], punto["total_ant"], punto["flujo"] = round(punto["total"]), round(punto["total_ant"]), round(punto["flujo"])
@@ -178,5 +188,97 @@ def main():
           f"suscripciones netas $ {punto['flujo'] / 1e9:,.1f} mil M")
 
 
+
+# ------------------------------------------------------------------ carteras
+EST = "https://estadisticas.cafci.org.ar"
+POR_VUELTA, VIGENCIA_DIAS, PRESUPUESTO, PAUSA = 150, 6, 9 * 60, 3.5   # la CAFCI bloquea si se le pide muy rápido
+REGLAS = [  # (categoría, patrón) en orden: gana la primera que coincide
+    ("Resto y otros", r"^(Resto de Activos|Otros Activos)"),
+    ("Plazo fijo", r"^Pzo Fi"),
+    ("Cuentas a la vista", r"^(Cta Cte|Caja de Ahorro|Cuenta)"),
+    ("Cauciones", r"^Cauci[oó]n"),
+    ("Cheques y pagarés", r"^(Cheque|Pagar[eé]|FCE|Factura)"),
+    ("Fideicomisos financieros", r"^FF |Fideicomiso"),
+    ("Otros FCI", r"^FCI "),
+    ("CEDEARs", r"^Cedear"),
+    ("Obligaciones negociables", r"^ON |Obligaci[oó]n"),
+    ("Bonos del Tesoro de EE.UU.", r"US Treasury|T-?Bill"),
+    ("Deuda del exterior", r"^BC |Bono Estado|Treasury Note"),
+    ("Provinciales y municipales", r"Prov(incia)?\b|Pcia|Mendoza|C[oó]rdoba|Neuqu[eé]n|Chubut|Santa Fe|Entre R[ií]os|Salta|Jujuy|CABA|Ciudad de B"),
+    ("BOPREAL", r"Bopreal"),
+    ("Duales", r"Dual|\bTT[MDJS]\d|\bTXM[A-Z]\d|\bTMVE"),
+    ("Tasa fija (Lecap/Boncap)", r"Lecap|Boncap|\bTY\d{2}P\b|\b[ST]\d{2}[EFMAYJLGSOND]\d\b"),
+    ("CER", r"Boncer|Lecer|\bCER\b|\bTZX|\bX\d{2}[EFMAYJLGSOND]\d\b|\bTX\d"),
+    ("Dólar linked", r"Lelink|Linked|\bD\d{2}[EFMAYJLGSOND]\d\b|\bTZV"),
+    ("TAMAR", r"Tamar|\bTM[A-Z]\d{2}\b|\bM\d{2}[EFMAYJLGSOND]\d\b"),
+    ("Soberanos en dólares", r"Bonos? Rep Argentina|Bonar|Global|\b(AL|GD|AE|AN|AO)\d{2}\b"),
+    ("Futuros y opciones", r"^Fut |Futuro|Opci[oó]n"),
+    ("Otros títulos públicos", r"Tesoro Nac|Letra del Tesoro|Bono Nac"),
+]
+REGLAS = [(c, re.compile(p, re.I)) for c, p in REGLAS]
+
+
+def categoria(nombre):
+    for c, rx in REGLAS:
+        if rx.search(nombre):
+            return c
+    return "Acciones y otros"
+
+
+def actualizar_carteras():
+    import time
+    t0 = time.time()
+    fondos = leer("fondos.json", {})
+    if not fondos.get("filas"):
+        return
+    k = fondos["claves"]
+    clases_activas = {int(r[k.index("id")]) for r in fondos["filas"]}
+    cat = requests.get(EST + "/consulta-de-fondos.json", headers=UA, timeout=(15, 120)).json()
+    clase_a_fondo = {}
+    for f in cat.get("fondos", []):
+        for c in f.get("clases", []):
+            clase_a_fondo[int(c["id"])] = int(f["id"])
+    objetivo = sorted({clase_a_fondo[c] for c in clases_activas if c in clase_a_fondo})
+    doc = leer("carteras.json", {"fondos": {}})
+    doc["clase_a_fondo"] = {str(c): clase_a_fondo[c] for c in clases_activas if c in clase_a_fondo}
+    hoy = ahora().date()
+    viejos = lambda fid: doc["fondos"].get(str(fid), {}).get("visto", "2000-01-01")
+    pend = [fid for fid in objetivo if viejos(fid) <= (hoy - timedelta(days=VIGENCIA_DIAS)).isoformat()]
+    pend.sort(key=viejos)
+    hechos = 0
+    for fid in pend[:POR_VUELTA]:
+        if time.time() - t0 > PRESUPUESTO:
+            break
+        try:
+            r = requests.get(f"{EST}/fondos/{fid}", headers=UA, timeout=(10, 30))
+        except Exception as e:
+            print(f"Cartera {fid}: {e}")
+            continue
+        if r.status_code in (403, 429):
+            print(f"Carteras: la CAFCI cortó por exceso de pedidos (HTTP {r.status_code}); sigue en la próxima corrida")
+            break
+        h = r.text
+        m = re.search(r'data-pie-chart-items-value="([^"]*)"', h)
+        fe = re.search(r"Valores al (\d\d)/(\d\d)/(\d{4})", h)
+        items = json.loads(unescape(m.group(1))) if m else []
+        doc["fondos"][str(fid)] = {
+            "visto": hoy.isoformat(),
+            "fecha": f"{fe.group(3)}-{fe.group(2)}-{fe.group(1)}" if fe else None,
+            "items": [[re.sub(r"\s+", " ", x["nombre"]).strip(), x["porcentaje"], categoria(x["nombre"])] for x in items if x.get("porcentaje") is not None],
+        }
+        hechos += 1
+        time.sleep(PAUSA)
+    # se descartan fondos que ya no tienen clases con patrimonio
+    doc["fondos"] = {k2: v for k2, v in doc["fondos"].items() if int(k2) in set(objetivo)}
+    doc["actualizado"] = ahora().isoformat(timespec="seconds")
+    guardar("carteras.json", doc)
+    con = sum(1 for v in doc["fondos"].values() if v["items"])
+    print(f"Carteras: {hechos} fichas leídas en esta vuelta, {con} de {len(objetivo)} fondos con cartera, faltan {max(0, len(pend) - hechos)}")
+
+
 if __name__ == "__main__":
     main()
+    try:
+        actualizar_carteras()
+    except Exception as e:
+        print(f"Carteras: {e}")
