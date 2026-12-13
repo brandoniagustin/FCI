@@ -464,7 +464,12 @@ $("#bq-ant").onclick=()=>{ bqPag--; buscador(); }; $("#bq-sig").onclick=()=>{ bq
 
 async function todo(){
   const [D, Hi, Ca] = await Promise.all([cargar("fondos"), cargar("historia"), cargar("carteras")]);
-  if(Ca) CART=Ca;
+  if(Ca){ CART=Ca;
+    // las cauciones colocadoras se informan como "Merval" o "BYMA" según la gestora: es el mismo mercado, se unifican
+    const canon = n => { const m=n.match(/^Cauci[oó]n Colocadora\s*(U\$S|U\$|USD|\$)/i); return m ? "Caución colocadora "+(/U/i.test(m[1])?"US$":"$") : n; };
+    for(const v of Object.values(CART.fondos)){ if(!v.items) continue; const m=new Map();
+      v.items.forEach(([n,p,k,t])=>{ const c=canon(n); if(m.has(c)) m.get(c)[1]=+(m.get(c)[1]+p).toFixed(2); else m.set(c,[c,p,k,t]); });
+      const L=[...m.values()]; v.items=[...L.filter(i=>i[2]!=="Resto y otros").sort((a,b)=>b[1]-a[1]), ...L.filter(i=>i[2]==="Resto y otros")]; } }
   if(D){ META=D; F=D.filas.map(r=>Object.fromEntries(D.claves.map((k,i)=>[k,r[i]]))); $("#fecha").textContent = fd(D.fecha); }
   H = (Hi&&Hi.puntos)||[];
   const tipos=[...new Set(F.map(f=>f.tipo))].sort();
