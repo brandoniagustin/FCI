@@ -61,6 +61,7 @@
   .rk .bar i{position:absolute;top:0;bottom:0;border-radius:6px}
   .rk .v{text-align:right;font-weight:700}
   .rk.grupo{cursor:pointer} .rk.grupo:hover{background:#18202a} .rk.grupo.abierta .flecha{transform:rotate(90deg)} .rk-cl{background:#111720;border-radius:8px;margin:2px 0 6px} .rk-c{font-size:12.5px;padding:3px 0}
+  #rk th.sel{color:var(--acc)} #rk td.sel{background:rgba(214,168,75,.07)} #rk tr.sepa td{border-top:1px dashed var(--line);padding-top:12px}
   .rk.sepa{border-top:1px dashed var(--line);margin-top:6px;padding-top:10px}
   .mon{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:5px;background:#232b36}
   .mon.usd{background:#123a3c;color:#3cc4c9} .mon.usb{background:#3a3018;color:#d6a84b}
@@ -127,7 +128,7 @@
       <select id="rk-min"><option value="0">Sin patrimonio mínimo</option><option value="1e9" selected>Patrimonio ≥ $ 1.000 M</option><option value="1e10">≥ $ 10.000 M</option><option value="1e11">≥ $ 100.000 M</option></select>
       <span class="vista" id="rk-v"><button class="chip on" data-v="fondo">Por fondo</button><button class="chip" data-v="clase">Por clase</button></span>
     </div>
-    <div class="rank" id="rk"></div>
+    <div id="rk"></div>
   </div>
 </section>
 
@@ -329,13 +330,19 @@ function ranking(){
   L.sort((a,b)=>b[rkPer]-a[rkPer]);
   if(!L.length){ $("#rk").innerHTML=`<div class="vacio">No hay fondos con ese filtro. Probá bajar el patrimonio mínimo o cambiar la moneda.</div>`; return; }
   const top=L.slice(0,10), cola=L.length>15?L.slice(-5):[];
-  const mx=Math.max(...[...top,...cola].map(f=>Math.abs(f[rkPer])))||1;
-  const fila=(f,i,sep)=>{ const v=f[rkPer], w=Math.abs(v)/mx*50, multi=f.clases&&f.clases.length>1;
-    const det = multi ? `<div class="rk-cl" data-d="rk${i}" hidden>${f.clases.map(c=>`<div class="rk rk-c"><div></div><div><span style="padding-left:18px">Clase ${esc(c.clase||"única")}</span><span class="mut chico"> · ${plata(c.pn,c.moneda)} · honorarios ${c.honorarios!=null?nf(c.honorarios,2)+"%":"—"}</span></div><div></div><div class="v" style="font-weight:400">${pct(c[rkPer])}</div></div>`).join("")}</div>` : "";
-    return `<div class="rk ${sep?"sepa":""} ${multi?"grupo":""}" ${multi?`data-g="rk${i}"`:""}><div class="n">${i}</div><div>${multi?'<span class="flecha">▸</span> ':""}${nomCl(f)}<span class="sub2">${esc(f.gerente)} · ${plata(f.pn,f.moneda)}</span></div>
-      <div class="bar"><i style="${v>=0?`left:50%;width:${w}%;background:var(--up)`:`right:50%;width:${w}%;background:var(--down)`}"></i></div><div class="v">${pct(v)}</div></div>${det}`; };
-  $("#rk").innerHTML = `<div class="mut chico" style="margin-bottom:6px">${L.length} ${porFondo?"fondos (clases consolidadas, rendimiento ponderado por patrimonio)":"clases"} · rendimiento ${PER[rkPer]}</div>` +
-    top.map((f,i)=>fila(f,i+1)).join("") + cola.map((f,i)=>fila(f,L.length-cola.length+i+1,i===0)).join("");
+  const C=[["var_d","Día"],["var_m","Mes"],["var_a","Año"],["var_12","12 meses"]];
+  const fila=(x,det,id,n,sep)=>{ const multi=!det&&x.clases&&x.clases.length>1;
+    return `<tr class="${det?"det":multi?"grupo":""} ${sep?"sepa":""}" ${multi?`data-g="${id}"`:""} ${det?`data-d="${id}" hidden`:""}>
+      <td class="mut">${det?"":n}</td>
+      <td class="iz">${det?`<span style="padding-left:18px">Clase ${esc(x.clase||"única")}</span>`:`${multi?'<span class="flecha">▸</span> ':""}${nomCl(x)}<span class="sub2">${esc(x.gerente)}</span>`}</td>
+      <td class="iz chico">${det?"":x.tipo}</td><td class="iz">${det?"":monTag(x.moneda)}</td>
+      ${C.map(([k])=>`<td class="${k===rkPer?"sel":""}">${k===rkPer&&!det?"<b>":""}${pct(x[k])}${k===rkPer&&!det?"</b>":""}</td>`).join("")}
+      <td>${plata(x.pn,x.moneda)}</td><td class="${(x.flujo||0)>=0?"up":"down"}">${x.flujo?milM(x.flujo):"—"}</td>
+      <td>${det?(x.honorarios!=null?nf(x.honorarios,2)+"%":"—"):honTxt(x)}</td><td>${rescate(x.plazo)}</td></tr>`; };
+  const bloque=(f,n,sep)=>fila(f,false,"rk"+n,n,sep) + (f.clases&&f.clases.length>1 ? f.clases.map(c=>fila(c,true,"rk"+n)).join("") : "");
+  $("#rk").innerHTML = `<div class="mut chico" style="margin-bottom:6px">${L.length} ${porFondo?"fondos (clases consolidadas, rendimiento ponderado por patrimonio)":"clases"} · ordenado por rendimiento ${PER[rkPer]}${cola.length?" · los 10 mejores y los 5 peores":""}</div>
+    <div class="scroll"><table><thead><tr><th>#</th><th class="iz">Fondo</th><th class="iz">Tipo</th><th class="iz">Moneda</th>${C.map(([k,n])=>`<th class="${k===rkPer?"sel":""}">${n}${k===rkPer?" ↓":""}</th>`).join("")}<th>Patrimonio</th><th>Susc. netas</th><th>Honorarios</th><th>Rescate</th></tr></thead><tbody>` +
+    top.map((f,i)=>bloque(f,i+1)).join("") + cola.map((f,i)=>bloque(f,L.length-cola.length+i+1,i===0)).join("") + `</tbody></table></div>`;
 }
 $("#rk-per").onclick = e => { const b=e.target.closest(".chip"); if(!b) return; document.querySelectorAll("#rk-per .chip").forEach(c=>c.classList.toggle("on",c===b)); rkPer=b.dataset.p; ranking(); };
 ["#rk-tipo","#rk-mon","#rk-min"].forEach(s=>$(s).onchange=ranking);
