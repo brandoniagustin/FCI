@@ -218,6 +218,69 @@ REGLAS = [  # (categoría, patrón) en orden: gana la primera que coincide
 REGLAS = [(c, re.compile(p, re.I)) for c, p in REGLAS]
 
 
+
+# ticker de BYMA para los nombres que usa la CAFCI (acciones locales, CEDEARs y bonos sin ticker en el nombre)
+ACCIONES = [
+    ("GGAL", r"Galicia"), ("BMA", r"Macro"), ("YPFD", r"^YPF\b"), ("PAMP", r"^Pampa"), ("CEPU", r"Central Puerto"),
+    ("TGSU2", r"Gas del Sur"), ("TGNO4", r"Gas del Norte"), ("TXAR", r"Ternium|Siderar"), ("BYMA", r"^BYMA\b|Bolsas y Mercados"),
+    ("BBAR", r"BBVA|Franc[eé]s"), ("TRAN", r"Transener"), ("TECO2", r"Telecom"), ("ECOG", r"Ecogas"), ("SUPV", r"Supervielle"),
+    ("LOMA", r"Loma Negra"), ("ALUA", r"Aluar"), ("CRES", r"Cresud"), ("EDN", r"Edenor"), ("COME", r"Comercial del Plata"),
+    ("VALO", r"Valores"), ("IRSA", r"^IRSA"), ("METR", r"Metrogas"), ("MIRG", r"Mirgor"), ("HARG", r"Holcim"),
+    ("CVH", r"Cablevisi[oó]n"), ("CGPA2", r"Camuzzi"), ("AGRO", r"Agrometal"), ("BHIP", r"Hipotecario"), ("BPAT", r"Patagonia"),
+    ("DGCU2", r"Gas Cuyana"), ("LEDE", r"Ledesma"), ("MOLI", r"Molinos R[ií]o"), ("MOLA", r"Molinos Agro"), ("SEMI", r"Semino"),
+    ("CECO2", r"Costanera"), ("CAPX", r"Capex"), ("GBAN", r"Gas Natural Ban|Naturgy"), ("AUSO", r"Autopistas del Sol"),
+    ("BOLT", r"Boldt"), ("CADO", r"Casado"), ("FERR", r"Ferrum"), ("GAMI", r"B-?Gaming"), ("INVJ", r"Juramento"),
+    ("LONG", r"Longvie"), ("MORI", r"Morixe"), ("OEST", r"Concesionario del Oeste"), ("RIGO", r"Rigolleau"), ("CTIO", r"Consultatio"),
+    ("DYCA", r"Dycasa"), ("GARO", r"Garovaglio"), ("HAVA", r"Havanna"), ("INTR", r"Introductora"), ("POLL", r"Polledo"),
+    ("CARC", r"Carboclor"), ("GRIM", r"Grimoldi"), ("A3", r"^A3\b"), ("VIST", r"^Vista"), ("SAMI", r"San Miguel"), ("FIPL", r"Fiplasto"),
+]
+CEDEARS = [
+    ("AMZN", r"Amazon"), ("AAPL", r"Apple"), ("META", r"Facebook|Meta\b"), ("GOOGL", r"Google|Alphabet"), ("MSFT", r"Microsoft"),
+    ("TSLA", r"Tesla"), ("NVDA", r"Nvidia"), ("TSM", r"Taiwan Semicond"), ("MELI", r"Mercado Libre"), ("VIST", r"Vista"),
+    ("NU", r"\bNU\b"), ("QQQ", r"QQQ"), ("SPY", r"SPDR S&?P 500|\bSPY\b"), ("GLD", r"Gold Trust|\bGLD\b"), ("EWZ", r"MSCI Brazil|\bEWZ\b"),
+    ("XLU", r"Utilities Select"), ("XLE", r"Energy Select"), ("XLF", r"Financial Select"), ("EEM", r"Emerging Markets|\bEEM\b"),
+    ("DIA", r"\bDow\b|\bDIA\b"), ("IWM", r"Russell|\bIWM\b"), ("BRKB", r"Berkshire"), ("KO", r"Coca[- ]?Cola"), ("WMT", r"Walmart"),
+    ("PBR", r"Petrobras"), ("VALE", r"\bVale\b"), ("V", r"\bVisa\b"), ("MA", r"Mastercard"), ("JPM", r"JP ?Morgan"), ("DIS", r"Disney"),
+    ("NFLX", r"Netflix"), ("XOM", r"Exxon"), ("CVX", r"Chevron"), ("GOLD", r"Barrick"), ("GLOB", r"Globant"), ("DESP", r"Despegar"),
+    ("BIOX", r"Bioceres"), ("PYPL", r"Pay ?[Pp]al"), ("PFE", r"Pfizer"), ("JNJ", r"Johnson"), ("INTC", r"Intel\b"), ("AMD", r"\bAMD\b|Advanced Micro"),
+    ("AVGO", r"Broadcom"), ("BABA", r"Alibaba"), ("ARKK", r"\bARK\b"), ("SPOT", r"Spotify"), ("UBER", r"Uber"), ("COIN", r"Coinbase"),
+    ("MSTR", r"MicroStrategy|Strategy Inc"), ("IBIT", r"Bitcoin"), ("NKE", r"Nike"), ("MCD", r"McDonald"), ("PEP", r"Pepsi"),
+    ("ORCL", r"Oracle"), ("CRM", r"Salesforce"), ("ADBE", r"Adobe"), ("QCOM", r"Qualcomm"), ("BAC", r"Bank of America"), ("C", r"Citigroup"),
+    ("GS", r"Goldman"), ("HMY", r"Harmony"), ("AU", r"AngloGold"), ("NEM", r"Newmont"), ("ERJ", r"Embraer"), ("ITUB", r"Ita[uú]"),
+]
+ACCIONES = [(t, re.compile(p, re.I)) for t, p in ACCIONES]
+CEDEARS = [(t, re.compile(p, re.I)) for t, p in CEDEARS]
+TK = re.compile(r"\b(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{4,6}\b")
+
+
+def ticker(nombre, cat):
+    n = nombre.strip()
+    if cat == "CEDEARs":
+        for t, rx in CEDEARS:
+            if rx.search(n):
+                return t
+        return None
+    if cat == "Acciones y otros":
+        for t, rx in ACCIONES:
+            if rx.search(n):
+                return t
+        return None
+    if cat in ("Plazo fijo", "Cuentas a la vista", "Cauciones", "Cheques y pagarés", "Resto y otros", "Otros FCI", "Fideicomisos financieros"):
+        return None
+    if cat == "Obligaciones negociables":
+        on = re.findall(r"\b[A-Z0-9]{4}[OD]\b", n)   # tickers de ON: TLCDO, BYY2O, ZPC4O…
+        return on[-1] if on else None
+    tks = TK.findall(n)                 # el ticker suele venir al final del nombre: TZXM7, S29E7, AE38, TLCDO…
+    if tks:
+        return tks[-1]
+    m = re.search(r"(Rep(ública)? Argentina|Global)\D*(20)?(29|30|35|38|41|46)\b", n, re.I)
+    if m:
+        return "GD" + m.group(4)
+    m = re.search(r"Bonar\D*(20)?(27|28|29|30|35|38|41)\b", n, re.I)
+    if m:
+        return ("AO" if m.group(2) in ("27", "28") else "AL") + m.group(2)
+    return None
+
 def categoria(nombre):
     for c, rx in REGLAS:
         if rx.search(nombre):
@@ -233,6 +296,7 @@ def actualizar_carteras():
         return
     k = fondos["claves"]
     clases_activas = {int(r[k.index("id")]) for r in fondos["filas"]}
+    pn_clase = {int(r[k.index("id")]): r[k.index("pn_pesos")] or 0 for r in fondos["filas"]}
     cat = requests.get(EST + "/consulta-de-fondos.json", headers=UA, timeout=(15, 120)).json()
     clase_a_fondo = {}
     for f in cat.get("fondos", []):
@@ -244,7 +308,11 @@ def actualizar_carteras():
     hoy = ahora().date()
     viejos = lambda fid: doc["fondos"].get(str(fid), {}).get("visto", "2000-01-01")
     pend = [fid for fid in objetivo if viejos(fid) <= (hoy - timedelta(days=VIGENCIA_DIAS)).isoformat()]
-    pend.sort(key=viejos)
+    pn_fondo = {}
+    for c, pn in pn_clase.items():
+        if c in clase_a_fondo:
+            pn_fondo[clase_a_fondo[c]] = pn_fondo.get(clase_a_fondo[c], 0) + pn
+    pend.sort(key=lambda fid: (viejos(fid), -pn_fondo.get(fid, 0)))   # primero los nunca vistos y los más grandes
     hechos = 0
     for fid in pend[:POR_VUELTA]:
         if time.time() - t0 > PRESUPUESTO:
@@ -264,10 +332,13 @@ def actualizar_carteras():
         doc["fondos"][str(fid)] = {
             "visto": hoy.isoformat(),
             "fecha": f"{fe.group(3)}-{fe.group(2)}-{fe.group(1)}" if fe else None,
-            "items": [[re.sub(r"\s+", " ", x["nombre"]).strip(), x["porcentaje"], categoria(x["nombre"])] for x in items if x.get("porcentaje") is not None],
+            "items": [[re.sub(r"\s+", " ", x["nombre"]).strip(), x["porcentaje"]] for x in items if x.get("porcentaje") is not None],
         }
         hechos += 1
         time.sleep(PAUSA)
+    # categoría y ticker se recalculan siempre (así los cambios de reglas alcanzan a lo ya bajado)
+    for v in doc["fondos"].values():
+        v["items"] = [[n, p, categoria(n), ticker(n, categoria(n))] for n, p, *_ in v["items"]]
     # se descartan fondos que ya no tienen clases con patrimonio
     doc["fondos"] = {k2: v for k2, v in doc["fondos"].items() if int(k2) in set(objetivo)}
     doc["actualizado"] = ahora().isoformat(timespec="seconds")
