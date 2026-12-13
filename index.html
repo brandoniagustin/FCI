@@ -275,7 +275,7 @@ function quienTiene(){
   const q=$("#qt").value.trim().toLowerCase(); const PF=pnPorFondo(); const Q=q.toUpperCase();
   if(q.length<2){ $("#qt-n").textContent=""; $("#qt-t").innerHTML=`<tbody><tr><td class="vacio">Escribí un ticker (BMA, YPFD, TZXM7…) o parte del nombre, o tocá un activo de la lista de al lado, para ver qué fondos lo tienen.</td></tr></tbody>`; return; }
   const R=[]; for(const [fid,e] of Object.entries(PF)){ const c=CART.fondos[fid]; if(!c||!c.items) continue;
-    c.items.forEach(([n,p,k,t])=>{ const porTk = t && (t===Q || (Q.length>=3 && t.startsWith(Q)));
+    c.items.forEach(([n,p,k,t])=>{ const porTk = t && t.split("/").some(x=>x===Q || (Q.length>=3 && x.startsWith(Q)));
       if(porTk || n.toLowerCase().includes(q)) R.push({...e, n, p, k, t, fecha:c.fecha, monto:e.pn*p/100}); }); }
   R.sort((a,b)=>b.monto-a.monto);
   $("#qt-n").textContent = `${R.length} posiciones en ${new Set(R.map(r=>r.fondo)).size} fondos`;
