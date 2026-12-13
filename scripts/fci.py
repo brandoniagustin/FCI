@@ -203,7 +203,7 @@ REGLAS = [  # (categoría, patrón) en orden: gana la primera que coincide
     ("CEDEARs", r"^Cedear"),
     ("Obligaciones negociables", r"^ON |Obligaci[oó]n"),
     ("Bonos del Tesoro de EE.UU.", r"US Treasury|T-?Bill"),
-    ("Deuda del exterior", r"^BC |Bono Estado|Treasury Note"),
+    ("Deuda del exterior", r"^B[CR] |Bono Estado|Treasury Note"),
     ("Provinciales y municipales", r"Prov(incia)?\b|Pcia|Mendoza|C[oó]rdoba|Neuqu[eé]n|Chubut|Santa Fe|Entre R[ií]os|Salta|Jujuy|CABA|Ciudad de B"),
     ("BOPREAL", r"Bopreal"),
     ("Duales", r"Dual|\bTT[MDJS]\d|\bTXM[A-Z]\d|\bTMVE"),
@@ -274,8 +274,8 @@ def ticker(nombre, cat):
     if tks:
         return tks[-1]
     m = re.search(r"(Rep(ública)? Argentina|Global)\D*(20)?(29|30|35|38|41|46)\b", n, re.I)
-    if m:
-        return "GD" + m.group(4)
+    if m:   # sin ticker en el nombre no se sabe si es ley local (AL) o ley Nueva York (GD): se buscan los dos
+        return "AE38/GD38" if m.group(4) == "38" else f"AL{m.group(4)}/GD{m.group(4)}"
     m = re.search(r"Bonar\D*(20)?(27|28|29|30|35|38|41)\b", n, re.I)
     if m:
         return ("AO" if m.group(2) in ("27", "28") else "AL") + m.group(2)
