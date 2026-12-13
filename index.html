@@ -55,6 +55,8 @@
   .ncl{font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:5px;padding:0 5px;margin-left:4px}
   .cart{max-width:860px;display:grid;grid-template-columns:minmax(0,1fr) 170px 180px 52px;gap:4px 10px;align-items:center;font-size:12.5px;padding:6px 4px 4px 18px}
   .cart .cb{height:8px;background:#1f2731;border-radius:4px;overflow:hidden} .cart .cb i{display:block;height:100%;border-radius:4px}
+  #qt-t td.iz{white-space:normal}
+  .tk{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.3px;padding:0 5px;border-radius:4px;background:#232b36;color:var(--acc);margin-left:6px}
   .cat{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--mut)} .cat i{width:8px;height:8px;border-radius:2px;display:inline-block}
   .apil{display:flex;height:16px;border-radius:5px;overflow:hidden;background:#1f2731} .apil i{display:block;height:100%}
   .cpf{display:grid;grid-template-columns:140px minmax(0,1fr) 70px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #212935;font-size:13px}
@@ -143,7 +145,7 @@
   <div class="grid2" style="margin-top:18px">
     <div class="card"><h3>Activos más tenidos por la industria <span class="der"><select id="ta-cat"></select></span></h3><div class="scroll"><table id="ta"></table></div></div>
     <div class="card"><h3>¿Qué fondos tienen…?</h3>
-      <div class="filtros"><input class="buscar" id="qt" placeholder="Ej.: YPF, TZXM7, Lecap, Bco Nacion, Cedear…" style="flex:1"><span class="mut chico" id="qt-n"></span></div>
+      <div class="filtros"><input class="buscar" id="qt" placeholder="Ticker o nombre: BMA, YPFD, GGAL, TZXM7, AL30, Lecap, Cedear…" style="flex:1"><span class="mut chico" id="qt-n"></span></div>
       <div class="scroll"><table id="qt-t"></table></div></div>
   </div>
 </section>
@@ -221,6 +223,7 @@ const CATC={"Plazo fijo":"#5b9cf0","Cuentas a la vista":"#3cc4c9","Cauciones":"#
   "Otros FCI":"#6b7a8c","CEDEARs":"#ee7fac","Obligaciones negociables":"#e08a3c","Bonos del Tesoro de EE.UU.":"#9887ef","Deuda del exterior":"#6a4ce2",
   "Provinciales y municipales":"#c97fb3","BOPREAL":"#f2a600","Duales":"#d6a84b","Tasa fija (Lecap/Boncap)":"#257de0","CER":"#2fbf71","Dólar linked":"#f47230",
   "TAMAR":"#b07cf0","Soberanos en dólares":"#00b894","Futuros y opciones":"#ec4647","Otros títulos públicos":"#878787","Acciones y otros":"#e24d8b","Resto y otros":"#3a4656"};
+const tkTag = t => t ? `<span class="tk">${t}</span>` : "";
 const catTag = c => `<span class="cat"><i style="background:${CATC[c]||"#878787"}"></i>${c}</span>`;
 const fondoId = x => { const id = x.clases ? x.clases[0].id : x.id; return CART.clase_a_fondo[String(id)]; };
 const carteraDe = x => { const fid=fondoId(x); const c=fid!=null?CART.fondos[String(fid)]:null; return c&&c.items&&c.items.length?c:null; };
@@ -232,7 +235,7 @@ function carteraHTML(x){
   return `<div style="padding:8px 4px 6px 18px;max-width:860px"><div class="mut chico" style="margin-bottom:6px">Cartera al ${fd(c.fecha)}${c.fecha&&dias(META.fecha,c.fecha)>20?' <span class="down">(desactualizada)</span>':""} · por tipo de activo:</div>
     <div class="apil" style="margin-bottom:4px">${apil.map(([k,p])=>`<i style="width:${p}%;background:${CATC[k]||"#878787"}" title="${k}: ${nf(p,1)}%"></i>`).join("")}</div>
     <div style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:8px">${apil.map(([k,p])=>`${catTag(k)}<span class="chico" style="margin-left:-8px">&nbsp;${nf(p,1)}%</span>`).join("")}</div></div>
-    <div class="cart">${c.items.map(([n,p,k])=>`<div>${esc(n)}</div><div>${catTag(k)}</div><div class="cb"><i style="width:${(p/mx*100).toFixed(1)}%;background:${CATC[k]||"#878787"}"></i></div><div style="text-align:right">${nf(p,1)}%</div>`).join("")}</div>`;
+    <div class="cart">${c.items.map(([n,p,k,t])=>`<div>${esc(n)}${tkTag(t)}</div><div>${catTag(k)}</div><div class="cb"><i style="width:${(p/mx*100).toFixed(1)}%;background:${CATC[k]||"#878787"}"></i></div><div style="text-align:right">${nf(p,1)}%</div>`).join("")}</div>`;
 }
 const filaCartera = (x,id,cols) => carteraDe(x) ? `<tr class="det" data-d="${id}" hidden><td colspan="${cols}" style="white-space:normal;text-align:left">${carteraHTML(x)}</td></tr>` : "";
 // patrimonio en pesos por fondo (suma de clases)
@@ -259,24 +262,25 @@ function carteras(){
   }
   // activos más tenidos
   const act={}; for(const [fid,e] of Object.entries(PF)){ const c=CART.fondos[fid]; if(!c||!c.items) continue;
-    c.items.forEach(([n,p,k])=>{ if(k==="Resto y otros") return; const a=act[n]=act[n]||{n,k,monto:0,fondos:0}; a.monto+=e.pn*p/100; a.fondos++; }); }
+    c.items.forEach(([n,p,k,t])=>{ if(k==="Resto y otros") return; const key=t||n; const a=act[key]=act[key]||{n,k,t,monto:0,fondos:0}; a.monto+=e.pn*p/100; a.fondos++; }); }
   const lista=Object.values(act);
   const sel=$("#ta-cat"); if(!sel.options.length){ sel.innerHTML=`<option value="-liq" selected>Sin plazo fijo, cuentas ni cauciones</option><option value="">Todos los activos</option>`+[...new Set(lista.map(a=>a.k))].sort().map(k=>`<option>${k}</option>`).join(""); sel.onchange=carteras; }
   const LIQ=["Plazo fijo","Cuentas a la vista","Cauciones"];
   const L=lista.filter(a=>!sel.value||(sel.value==="-liq"?!LIQ.includes(a.k):a.k===sel.value)).sort((a,b)=>b.monto-a.monto).slice(0,25);
   $("#ta").innerHTML=`<thead><tr><th>#</th><th class="iz">Activo</th><th class="iz">Tipo</th><th>Monto estimado</th><th>Fondos</th></tr></thead><tbody>`+
-    (L.length?L.map((a,i)=>`<tr class="clic" data-q="${esc(a.n)}" style="cursor:pointer"><td class="mut">${i+1}</td><td class="iz"><b>${esc(a.n)}</b></td><td class="iz">${catTag(a.k)}</td><td>${plata(a.monto,"ARS")}</td><td>${a.fondos}</td></tr>`).join(""):`<tr><td colspan="5" class="vacio">Sin datos.</td></tr>`)+`</tbody>`;
+    (L.length?L.map((a,i)=>`<tr class="clic" data-q="${esc(a.t||a.n)}" style="cursor:pointer"><td class="mut">${i+1}</td><td class="iz"><b>${esc(a.n)}</b>${tkTag(a.t)}</td><td class="iz">${catTag(a.k)}</td><td>${plata(a.monto,"ARS")}</td><td>${a.fondos}</td></tr>`).join(""):`<tr><td colspan="5" class="vacio">Sin datos.</td></tr>`)+`</tbody>`;
   quienTiene();
 }
 function quienTiene(){
-  const q=$("#qt").value.trim().toLowerCase(); const PF=pnPorFondo();
-  if(q.length<2){ $("#qt-n").textContent=""; $("#qt-t").innerHTML=`<tbody><tr><td class="vacio">Escribí un activo (o tocá uno de la lista de al lado) para ver qué fondos lo tienen.</td></tr></tbody>`; return; }
+  const q=$("#qt").value.trim().toLowerCase(); const PF=pnPorFondo(); const Q=q.toUpperCase();
+  if(q.length<2){ $("#qt-n").textContent=""; $("#qt-t").innerHTML=`<tbody><tr><td class="vacio">Escribí un ticker (BMA, YPFD, TZXM7…) o parte del nombre, o tocá un activo de la lista de al lado, para ver qué fondos lo tienen.</td></tr></tbody>`; return; }
   const R=[]; for(const [fid,e] of Object.entries(PF)){ const c=CART.fondos[fid]; if(!c||!c.items) continue;
-    c.items.forEach(([n,p,k])=>{ if(n.toLowerCase().includes(q)) R.push({...e, n, p, k, fecha:c.fecha, monto:e.pn*p/100}); }); }
+    c.items.forEach(([n,p,k,t])=>{ const porTk = t && (t===Q || (Q.length>=3 && t.startsWith(Q)));
+      if(porTk || n.toLowerCase().includes(q)) R.push({...e, n, p, k, t, fecha:c.fecha, monto:e.pn*p/100}); }); }
   R.sort((a,b)=>b.monto-a.monto);
   $("#qt-n").textContent = `${R.length} posiciones en ${new Set(R.map(r=>r.fondo)).size} fondos`;
   $("#qt-t").innerHTML=`<thead><tr><th class="iz">Fondo</th><th class="iz">Activo</th><th>% cartera</th><th>Monto estimado</th></tr></thead><tbody>`+
-    (R.length?R.slice(0,60).map(r=>`<tr><td class="iz"><b>${esc(r.fondo)}</b><span class="sub2">${esc(r.gerente)} · ${r.tipo}</span></td><td class="iz">${esc(r.n)}<span class="sub2">${catTag(r.k)}</span></td><td><b>${nf(r.p,1)}%</b></td><td>${plata(r.monto,"ARS")}<span class="sub2">al ${r.fecha?fdc(r.fecha):"—"}</span></td></tr>`).join(""):`<tr><td colspan="4" class="vacio">Ningún fondo lo informa entre sus principales activos.</td></tr>`)+`</tbody>`;
+    (R.length?R.slice(0,60).map(r=>`<tr><td class="iz"><b>${esc(r.fondo)}</b><span class="sub2">${esc(r.gerente)} · ${r.tipo}</span></td><td class="iz">${esc(r.n)}${tkTag(r.t)}<span class="sub2">${catTag(r.k)}</span></td><td><b>${nf(r.p,1)}%</b></td><td>${plata(r.monto,"ARS")}<span class="sub2">al ${r.fecha?fdc(r.fecha):"—"}</span></td></tr>`).join(""):`<tr><td colspan="4" class="vacio">Ningún fondo lo informa entre sus principales activos.</td></tr>`)+`</tbody>`;
 }
 $("#qt").oninput = quienTiene;
 $("#ta").onclick = e => { const tr=e.target.closest("tr.clic"); if(!tr) return; $("#qt").value=tr.dataset.q; quienTiene(); };
