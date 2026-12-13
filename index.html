@@ -53,6 +53,11 @@
   .vista{display:inline-flex;gap:0} .vista .chip{border-radius:0} .vista .chip:first-child{border-radius:999px 0 0 999px} .vista .chip:last-child{border-radius:0 999px 999px 0;margin-left:-1px}
   tr.det td{background:#111720;font-size:12.5px} tr.grupo{cursor:pointer} .flecha{display:inline-block;width:12px;color:var(--mut);transition:transform .15s} tr.abierta .flecha{transform:rotate(90deg)}
   .ncl{font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:5px;padding:0 5px;margin-left:4px}
+  .cart{max-width:860px;display:grid;grid-template-columns:minmax(0,1fr) 170px 180px 52px;gap:4px 10px;align-items:center;font-size:12.5px;padding:6px 4px 4px 18px}
+  .cart .cb{height:8px;background:#1f2731;border-radius:4px;overflow:hidden} .cart .cb i{display:block;height:100%;border-radius:4px}
+  .cat{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--mut)} .cat i{width:8px;height:8px;border-radius:2px;display:inline-block}
+  .apil{display:flex;height:16px;border-radius:5px;overflow:hidden;background:#1f2731} .apil i{display:block;height:100%}
+  .cpf{display:grid;grid-template-columns:140px minmax(0,1fr) 70px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #212935;font-size:13px}
   label.chk{font-size:12.5px;color:var(--mut);display:flex;align-items:center;gap:6px;cursor:pointer}
   .rank{display:flex;flex-direction:column;gap:4px}
   .rk{display:grid;grid-template-columns:24px minmax(0,1fr) 220px 70px;gap:10px;align-items:center;font-size:13px;padding:4px 0}
@@ -80,7 +85,7 @@
   <div><h1>Fondos Comunes de Inversión</h1><span class="sub">planilla diaria de la CAFCI</span></div>
   <div class="hora">Datos al <b id="fecha">—</b></div>
 </header>
-<nav class="saltos"><a href="#industria">🏛️ Industria</a><a href="#flujos">💸 Flujos</a><a href="#mm">💧 Money Market</a><a href="#ranking">🏆 Rankings</a><a href="#buscador">🔎 Buscador</a></nav>
+<nav class="saltos"><a href="#industria">🏛️ Industria</a><a href="#flujos">💸 Flujos</a><a href="#mm">💧 Money Market</a><a href="#ranking">🏆 Rankings</a><a href="#carteras">📊 Carteras</a><a href="#buscador">🔎 Buscador</a></nav>
 
 <section class="bloque" id="industria">
   <h2 class="sec">🏛️ Patrimonio de la industria <small>en pesos; los fondos en dólares se pasan al tipo de cambio que usa la planilla</small></h2>
@@ -129,6 +134,17 @@
       <span class="vista" id="rk-v"><button class="chip on" data-v="fondo">Por fondo</button><button class="chip" data-v="clase">Por clase</button></span>
     </div>
     <div id="rk"></div>
+  </div>
+</section>
+
+<section class="bloque" id="carteras">
+  <h2 class="sec">📊 Carteras <small>principales activos que informa cada fondo a la CAFCI, en % de su patrimonio · se ponderan por el patrimonio de cada fondo</small></h2>
+  <div class="card"><h3>Composición por tipo de fondo <span class="der mut chico" id="cp-pie"></span></h3><div id="cp"></div></div>
+  <div class="grid2" style="margin-top:18px">
+    <div class="card"><h3>Activos más tenidos por la industria <span class="der"><select id="ta-cat"></select></span></h3><div class="scroll"><table id="ta"></table></div></div>
+    <div class="card"><h3>¿Qué fondos tienen…?</h3>
+      <div class="filtros"><input class="buscar" id="qt" placeholder="Ej.: YPF, TZXM7, Lecap, Bco Nacion, Cedear…" style="flex:1"><span class="mut chico" id="qt-n"></span></div>
+      <div class="scroll"><table id="qt-t"></table></div></div>
   </div>
 </section>
 
@@ -198,6 +214,72 @@ document.querySelectorAll(".vista").forEach(v=>v.onclick=e=>{ const b=e.target.c
   v.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",c===b)); ({"mm-v":moneyMarket,"rk-v":ranking,"bq-v":()=>{bqPag=0;buscador();}})[v.id](); });
 const nomCl = f => `<b>${esc(f.fondo)}</b>${f.clases ? (f.clases.length>1?`<span class="ncl">${f.clases.length} clases</span>`:(f.clases[0].clase?` <span class="mut chico">Clase ${esc(f.clases[0].clase)}</span>`:"")) : (f.clase?` <span class="mut chico">Clase ${esc(f.clase)}</span>`:"")}`;
 const honTxt = f => f.hon_max!=null && f.hon_max!==f.honorarios ? `${nf(f.honorarios,2)}–${nf(f.hon_max,2)}%` : f.honorarios!=null ? nf(f.honorarios,2)+"%" : "—";
+
+// ---- carteras
+let CART={clase_a_fondo:{},fondos:{}};
+const CATC={"Plazo fijo":"#5b9cf0","Cuentas a la vista":"#3cc4c9","Cauciones":"#4fb38a","Cheques y pagarés":"#8fb339","Fideicomisos financieros":"#a0785a",
+  "Otros FCI":"#6b7a8c","CEDEARs":"#ee7fac","Obligaciones negociables":"#e08a3c","Bonos del Tesoro de EE.UU.":"#9887ef","Deuda del exterior":"#6a4ce2",
+  "Provinciales y municipales":"#c97fb3","BOPREAL":"#f2a600","Duales":"#d6a84b","Tasa fija (Lecap/Boncap)":"#257de0","CER":"#2fbf71","Dólar linked":"#f47230",
+  "TAMAR":"#b07cf0","Soberanos en dólares":"#00b894","Futuros y opciones":"#ec4647","Otros títulos públicos":"#878787","Acciones y otros":"#e24d8b","Resto y otros":"#3a4656"};
+const catTag = c => `<span class="cat"><i style="background:${CATC[c]||"#878787"}"></i>${c}</span>`;
+const fondoId = x => { const id = x.clases ? x.clases[0].id : x.id; return CART.clase_a_fondo[String(id)]; };
+const carteraDe = x => { const fid=fondoId(x); const c=fid!=null?CART.fondos[String(fid)]:null; return c&&c.items&&c.items.length?c:null; };
+function carteraHTML(x){
+  const c=carteraDe(x); if(!c) return "";
+  const mx=Math.max(...c.items.map(i=>i[1]));
+  const porCat={}; c.items.forEach(([n,p,k])=>porCat[k]=(porCat[k]||0)+p);
+  const apil=Object.entries(porCat).sort((a,b)=>b[1]-a[1]);
+  return `<div style="padding:8px 4px 6px 18px;max-width:860px"><div class="mut chico" style="margin-bottom:6px">Cartera al ${fd(c.fecha)}${c.fecha&&dias(META.fecha,c.fecha)>20?' <span class="down">(desactualizada)</span>':""} · por tipo de activo:</div>
+    <div class="apil" style="margin-bottom:4px">${apil.map(([k,p])=>`<i style="width:${p}%;background:${CATC[k]||"#878787"}" title="${k}: ${nf(p,1)}%"></i>`).join("")}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:8px">${apil.map(([k,p])=>`${catTag(k)}<span class="chico" style="margin-left:-8px">&nbsp;${nf(p,1)}%</span>`).join("")}</div></div>
+    <div class="cart">${c.items.map(([n,p,k])=>`<div>${esc(n)}</div><div>${catTag(k)}</div><div class="cb"><i style="width:${(p/mx*100).toFixed(1)}%;background:${CATC[k]||"#878787"}"></i></div><div style="text-align:right">${nf(p,1)}%</div>`).join("")}</div>`;
+}
+const filaCartera = (x,id,cols) => carteraDe(x) ? `<tr class="det" data-d="${id}" hidden><td colspan="${cols}" style="white-space:normal;text-align:left">${carteraHTML(x)}</td></tr>` : "";
+// patrimonio en pesos por fondo (suma de clases)
+function pnPorFondo(){ const m={}; F.forEach(f=>{ const fid=CART.clase_a_fondo[String(f.id)]; if(fid==null) return; const e=m[fid]=m[fid]||{pn:0,tipo:f.tipo,fondo:f.fondo,gerente:f.gerente,moneda:f.moneda}; e.pn+=f.pn_pesos; }); return m; }
+function carteras(){
+  const PF=pnPorFondo();
+  // composición por tipo de fondo
+  const porTipo={}, cubierto={}, totTipo={};
+  F.forEach(f=>{ totTipo[f.tipo]=(totTipo[f.tipo]||0)+f.pn_pesos; });
+  for(const [fid,e] of Object.entries(PF)){ const c=CART.fondos[fid]; if(!c||!c.items||!c.items.length) continue;
+    cubierto[e.tipo]=(cubierto[e.tipo]||0)+e.pn; const t=porTipo[e.tipo]=porTipo[e.tipo]||{};
+    c.items.forEach(([n,p,k])=>t[k]=(t[k]||0)+e.pn*p/100); }
+  const tipos=Object.keys(porTipo).sort((a,b)=>(totTipo[b]||0)-(totTipo[a]||0));
+  const cob=Object.values(cubierto).reduce((a,b)=>a+b,0)/Object.values(totTipo).reduce((a,b)=>a+b,0)*100;
+  $("#cp-pie").textContent = tipos.length ? `cubre el ${nf(cob,0)}% del patrimonio de la industria` : "";
+  if(!tipos.length){ $("#cp").innerHTML=`<div class="vacio">Todavía no hay carteras cargadas. El bot las va bajando de a tandas.</div>`; }
+  else {
+    const cats=[...new Set(tipos.flatMap(t=>Object.keys(porTipo[t])))].sort((a,b)=>(a==="Resto y otros")-(b==="Resto y otros")||tipos.reduce((s,t)=>s+(porTipo[t][b]||0),0)-tipos.reduce((s,t)=>s+(porTipo[t][a]||0),0));
+    $("#cp").innerHTML = tipos.map(t=>{ const tot=Object.values(porTipo[t]).reduce((a,b)=>a+b,0);
+      return `<div class="cpf"><div>${t}<span class="sub2">${nf(cubierto[t]/totTipo[t]*100,0)}% con cartera</span></div>
+        <div class="apil">${cats.filter(k=>porTipo[t][k]).map(k=>`<i style="width:${(porTipo[t][k]/tot*100).toFixed(2)}%;background:${CATC[k]||"#878787"}" title="${k}: ${nf(porTipo[t][k]/tot*100,1)}%"></i>`).join("")}</div>
+        <div class="mut chico" style="text-align:right">${bill(cubierto[t])}</div></div>`; }).join("") +
+      `<div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px">${cats.map(catTag).join("")}</div>`;
+  }
+  // activos más tenidos
+  const act={}; for(const [fid,e] of Object.entries(PF)){ const c=CART.fondos[fid]; if(!c||!c.items) continue;
+    c.items.forEach(([n,p,k])=>{ if(k==="Resto y otros") return; const a=act[n]=act[n]||{n,k,monto:0,fondos:0}; a.monto+=e.pn*p/100; a.fondos++; }); }
+  const lista=Object.values(act);
+  const sel=$("#ta-cat"); if(!sel.options.length){ sel.innerHTML=`<option value="-liq" selected>Sin plazo fijo, cuentas ni cauciones</option><option value="">Todos los activos</option>`+[...new Set(lista.map(a=>a.k))].sort().map(k=>`<option>${k}</option>`).join(""); sel.onchange=carteras; }
+  const LIQ=["Plazo fijo","Cuentas a la vista","Cauciones"];
+  const L=lista.filter(a=>!sel.value||(sel.value==="-liq"?!LIQ.includes(a.k):a.k===sel.value)).sort((a,b)=>b.monto-a.monto).slice(0,25);
+  $("#ta").innerHTML=`<thead><tr><th>#</th><th class="iz">Activo</th><th class="iz">Tipo</th><th>Monto estimado</th><th>Fondos</th></tr></thead><tbody>`+
+    (L.length?L.map((a,i)=>`<tr class="clic" data-q="${esc(a.n)}" style="cursor:pointer"><td class="mut">${i+1}</td><td class="iz"><b>${esc(a.n)}</b></td><td class="iz">${catTag(a.k)}</td><td>${plata(a.monto,"ARS")}</td><td>${a.fondos}</td></tr>`).join(""):`<tr><td colspan="5" class="vacio">Sin datos.</td></tr>`)+`</tbody>`;
+  quienTiene();
+}
+function quienTiene(){
+  const q=$("#qt").value.trim().toLowerCase(); const PF=pnPorFondo();
+  if(q.length<2){ $("#qt-n").textContent=""; $("#qt-t").innerHTML=`<tbody><tr><td class="vacio">Escribí un activo (o tocá uno de la lista de al lado) para ver qué fondos lo tienen.</td></tr></tbody>`; return; }
+  const R=[]; for(const [fid,e] of Object.entries(PF)){ const c=CART.fondos[fid]; if(!c||!c.items) continue;
+    c.items.forEach(([n,p,k])=>{ if(n.toLowerCase().includes(q)) R.push({...e, n, p, k, fecha:c.fecha, monto:e.pn*p/100}); }); }
+  R.sort((a,b)=>b.monto-a.monto);
+  $("#qt-n").textContent = `${R.length} posiciones en ${new Set(R.map(r=>r.fondo)).size} fondos`;
+  $("#qt-t").innerHTML=`<thead><tr><th class="iz">Fondo</th><th class="iz">Activo</th><th>% cartera</th><th>Monto estimado</th></tr></thead><tbody>`+
+    (R.length?R.slice(0,60).map(r=>`<tr><td class="iz"><b>${esc(r.fondo)}</b><span class="sub2">${esc(r.gerente)} · ${r.tipo}</span></td><td class="iz">${esc(r.n)}<span class="sub2">${catTag(r.k)}</span></td><td><b>${nf(r.p,1)}%</b></td><td>${plata(r.monto,"ARS")}<span class="sub2">al ${r.fecha?fdc(r.fecha):"—"}</span></td></tr>`).join(""):`<tr><td colspan="4" class="vacio">Ningún fondo lo informa entre sus principales activos.</td></tr>`)+`</tbody>`;
+}
+$("#qt").oninput = quienTiene;
+$("#ta").onclick = e => { const tr=e.target.closest("tr.clic"); if(!tr) return; $("#qt").value=tr.dataset.q; quienTiene(); };
 
 async function cargar(n){ try{ const r=await fetch(`data/${n}.json?t=${Date.now()}`); return r.ok? await r.json(): null; }catch(e){ return null; } }
 
@@ -305,13 +387,13 @@ function moneyMarket(){
   L.sort((a,b)=>(b._tnaM??-1e9)-(a._tnaM??-1e9));
   $("#mm-t").innerHTML = `<thead><tr><th>#</th><th class="iz">Fondo</th><th>TNA último día</th><th>TNA del mes</th><th>Rend. ${new Date(META.fecha).getFullYear()}</th><th>Patrimonio</th><th>Susc. netas día</th><th>Rescate</th><th>Honorarios</th></tr></thead><tbody>` +
     (L.length ? L.map((f,i)=>{
-      const multi = f.clases && f.clases.length>1;
+      const multi = (f.clases && f.clases.length>1) || !!carteraDe(f), varias = f.clases && f.clases.length>1;
       const fila = (x,det) => { const tD=x.var_d!=null?x.var_d/100*365/dD*100:null, tM=x.var_m!=null?x.var_m/100*365/dM*100:null;
         return `<tr class="${det?"det":multi?"grupo":""}" ${!det&&multi?`data-g="mm${i}"`:""} ${det?`data-d="mm${i}" hidden`:""}>
         <td class="mut">${det?"":i+1}</td><td class="iz">${det?`<span style="padding-left:18px">Clase ${esc(x.clase||"única")}</span>`:`${multi?'<span class="flecha">▸</span> ':""}${nomCl(x)}<span class="sub2">${esc(x.gerente)}</span>`}</td>
         <td>${tD!=null?nf(tD,2)+"%":"—"}</td><td>${det?"":"<b>"}${tM!=null?nf(tM,2)+"%":"—"}${det?"":"</b>"}</td><td>${pct(x.var_a)}</td><td>${plata(x.pn,x.moneda)}</td>
         <td class="${(x.flujo||0)>=0?"up":"down"}">${x.flujo?milM(x.flujo):"—"}</td><td>${rescate(x.plazo)}</td><td>${det?(x.honorarios!=null?nf(x.honorarios,2)+"%":"—"):honTxt(x)}</td></tr>`; };
-      return fila(f,false) + (multi ? f.clases.map(c=>fila(c,true)).join("") : ""); }).join("")
+      return fila(f,false) + (varias ? f.clases.map(c=>fila(c,true)).join("") : "") + filaCartera(f,"mm"+i,9); }).join("")
      : `<tr><td colspan="9" class="vacio">Sin fondos con ese filtro.</td></tr>`) + `</tbody>`;
 }
 $("#mm-f").onclick = e => { const b=e.target.closest(".chip"); if(!b) return; document.querySelectorAll("#mm-f .chip").forEach(c=>c.classList.toggle("on",c===b)); mmMon=b.dataset.m; moneyMarket(); };
@@ -331,7 +413,7 @@ function ranking(){
   if(!L.length){ $("#rk").innerHTML=`<div class="vacio">No hay fondos con ese filtro. Probá bajar el patrimonio mínimo o cambiar la moneda.</div>`; return; }
   const top=L.slice(0,10), cola=L.length>15?L.slice(-5):[];
   const C=[["var_d","Día"],["var_m","Mes"],["var_a","Año"],["var_12","12 meses"]];
-  const fila=(x,det,id,n,sep)=>{ const multi=!det&&x.clases&&x.clases.length>1;
+  const fila=(x,det,id,n,sep)=>{ const multi=!det&&((x.clases&&x.clases.length>1)||!!carteraDe(x));
     return `<tr class="${det?"det":multi?"grupo":""} ${sep?"sepa":""}" ${multi?`data-g="${id}"`:""} ${det?`data-d="${id}" hidden`:""}>
       <td class="mut">${det?"":n}</td>
       <td class="iz">${det?`<span style="padding-left:18px">Clase ${esc(x.clase||"única")}</span>`:`${multi?'<span class="flecha">▸</span> ':""}${nomCl(x)}<span class="sub2">${esc(x.gerente)}</span>`}</td>
@@ -339,7 +421,7 @@ function ranking(){
       ${C.map(([k])=>`<td class="${k===rkPer?"sel":""}">${k===rkPer&&!det?"<b>":""}${pct(x[k])}${k===rkPer&&!det?"</b>":""}</td>`).join("")}
       <td>${plata(x.pn,x.moneda)}</td><td class="${(x.flujo||0)>=0?"up":"down"}">${x.flujo?milM(x.flujo):"—"}</td>
       <td>${det?(x.honorarios!=null?nf(x.honorarios,2)+"%":"—"):honTxt(x)}</td><td>${rescate(x.plazo)}</td></tr>`; };
-  const bloque=(f,n,sep)=>fila(f,false,"rk"+n,n,sep) + (f.clases&&f.clases.length>1 ? f.clases.map(c=>fila(c,true,"rk"+n)).join("") : "");
+  const bloque=(f,n,sep)=>fila(f,false,"rk"+n,n,sep) + (f.clases&&f.clases.length>1 ? f.clases.map(c=>fila(c,true,"rk"+n)).join("") : "") + filaCartera(f,"rk"+n,12);
   $("#rk").innerHTML = `<div class="mut chico" style="margin-bottom:6px">${L.length} ${porFondo?"fondos (clases consolidadas, rendimiento ponderado por patrimonio)":"clases"} · ordenado por rendimiento ${PER[rkPer]}${cola.length?" · los 10 mejores y los 5 peores":""}</div>
     <div class="scroll"><table><thead><tr><th>#</th><th class="iz">Fondo</th><th class="iz">Tipo</th><th class="iz">Moneda</th>${C.map(([k,n])=>`<th class="${k===rkPer?"sel":""}">${n}${k===rkPer?" ↓":""}</th>`).join("")}<th>Patrimonio</th><th>Susc. netas</th><th>Honorarios</th><th>Rescate</th></tr></thead><tbody>` +
     top.map((f,i)=>bloque(f,i+1)).join("") + cola.map((f,i)=>bloque(f,L.length-cola.length+i+1,i===0)).join("") + `</tbody></table></div>`;
@@ -363,11 +445,12 @@ function buscador(){
   $("#bq-pag").textContent = `${bqPag+1} de ${pags}`; $("#bq-ant").disabled=bqPag===0; $("#bq-sig").disabled=bqPag>=pags-1;
   $("#bq-t").innerHTML = `<thead><tr>${COLS.map(([c,n,cl])=>`<th class="ord ${cl||""} ${c===k?"on":""}" data-k="${c}">${n}${c===k?(d<0?" ↓":" ↑"):""}</th>`).join("")}</tr></thead><tbody>` +
     L.slice(bqPag*POR,(bqPag+1)*POR).map((f,i)=>{
-      const fila=(x,det)=>`<tr class="${det?"det":x.clases&&x.clases.length>1?"grupo":""}" ${!det&&x.clases&&x.clases.length>1?`data-g="${i}"`:""} ${det?`data-d="${i}" hidden`:""}>
-        <td class="iz">${det?`<span style="padding-left:18px">Clase ${esc(x.clase||"única")}</span>`:`${x.clases&&x.clases.length>1?'<span class="flecha">▸</span> ':""}${nomCl(x)}<span class="sub2">${esc(x.gerente)}</span>`}</td>
+      const abre=(f.clases&&f.clases.length>1)||!!carteraDe(f);
+      const fila=(x,det)=>`<tr class="${det?"det":abre?"grupo":""}" ${!det&&abre?`data-g="${i}"`:""} ${det?`data-d="${i}" hidden`:""}>
+        <td class="iz">${det?`<span style="padding-left:18px">Clase ${esc(x.clase||"única")}</span>`:`${abre?'<span class="flecha">▸</span> ':""}${nomCl(x)}<span class="sub2">${esc(x.gerente)}</span>`}</td>
         <td class="iz chico">${det?"":x.tipo}</td><td class="iz">${det?"":monTag(x.moneda)}</td><td>${pct(x.var_d)}</td><td>${pct(x.var_m)}</td><td>${pct(x.var_a)}</td><td>${pct(x.var_12)}</td>
         <td>${plata(x.pn,x.moneda)}</td><td class="${(x.flujo||0)>=0?"up":"down"}">${x.flujo?milM(x.flujo):"—"}</td><td>${det?(x.honorarios!=null?nf(x.honorarios,2)+"%":"—"):honTxt(x)}</td><td>${rescate(x.plazo)}</td></tr>`;
-      return fila(f,false) + (f.clases&&f.clases.length>1 ? f.clases.map(c=>fila(c,true)).join("") : "");
+      return fila(f,false) + (f.clases&&f.clases.length>1 ? f.clases.map(c=>fila(c,true)).join("") : "") + filaCartera(f,i,11);
     }).join("") + `</tbody>`;
 }
 $("#bq-t").onclick = e => { const tr=e.target.closest("tr.grupo"); if(tr){ const ab=!tr.classList.contains("abierta"); tr.classList.toggle("abierta",ab); document.querySelectorAll(`#bq-t tr[data-d="${tr.dataset.g}"]`).forEach(d=>d.hidden=!ab); return; }
@@ -376,7 +459,8 @@ $("#bq-t").onclick = e => { const tr=e.target.closest("tr.grupo"); if(tr){ const
 $("#bq-ant").onclick=()=>{ bqPag--; buscador(); }; $("#bq-sig").onclick=()=>{ bqPag++; buscador(); };
 
 async function todo(){
-  const [D, Hi] = await Promise.all([cargar("fondos"), cargar("historia")]);
+  const [D, Hi, Ca] = await Promise.all([cargar("fondos"), cargar("historia"), cargar("carteras")]);
+  if(Ca) CART=Ca;
   if(D){ META=D; F=D.filas.map(r=>Object.fromEntries(D.claves.map((k,i)=>[k,r[i]]))); $("#fecha").textContent = fd(D.fecha); }
   H = (Hi&&Hi.puntos)||[];
   const tipos=[...new Set(F.map(f=>f.tipo))].sort();
@@ -385,7 +469,7 @@ async function todo(){
     $("#bq-tipo").innerHTML = `<option value="">Todos los tipos</option>`+tipos.map(t=>`<option>${t}</option>`).join("");
     $("#bq-ger").innerHTML = `<option value="">Todas las sociedades gerentes</option>`+[...new Set(F.map(f=>f.gerente))].sort().map(g=>`<option>${esc(g)}</option>`).join("");
   }
-  industria(); flujos(); moneyMarket(); ranking(); buscador();
+  industria(); flujos(); moneyMarket(); ranking(); carteras(); buscador();
 }
 todo(); setInterval(todo, 30*60*1000);
 </script>
