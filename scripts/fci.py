@@ -196,7 +196,7 @@ EST = "https://estadisticas.cafci.org.ar"
 POR_VUELTA, VIGENCIA_DIAS, PRESUPUESTO, PAUSA = 150, 6, 9 * 60, 3.5   # la CAFCI bloquea si se le pide muy rápido
 REGLAS = [  # (categoría, patrón) en orden: gana la primera que coincide
     ("Resto y otros", r"^(Resto de Activos|Otros Activos)"),
-    ("Plazo fijo", r"^Pzo Fi"),
+    ("Plazo fijo", r"^(Pzo Fi|Plazo fijo)"),
     ("Cuentas a la vista", r"^(Cta Cte|Caja de Ahorro|Cuenta)"),
     ("Cauciones", r"^Cauci[oó]n"),
     ("Cheques y pagarés", r"^(Cheque|Pagar[eé]|FCE|Factura)"),
@@ -283,11 +283,38 @@ def ticker(nombre, cat):
         return ("AO" if m.group(2) in ("27", "28") else "AL") + m.group(2)
     return None
 
+BANCOS = [  # abreviaturas que usan las gestoras -> nombre del banco (gana la primera que coincide)
+    ("Ciudad", r"C(iu)?dad|BCBA"), ("Córdoba", r"C[oó]rdoba|Prov\.? ?Co|Bancor"), ("Provincia", r"Prov|Bapro"),
+    ("Nación", r"Naci[oó]n"), ("Santander", r"Santander|Sant\b"), ("Galicia", r"Galicia"), ("Patagonia", r"Patag"),
+    ("Supervielle", r"Supervi"), ("BBVA", r"BBVA|Franc[eé]s"), ("Comafi", r"Comaf"), ("Industrial", r"Indus"), ("ICBC", r"ICBC"),
+    ("Mariva", r"Mariva"), ("Sol", r"\bSol\b"), ("BST", r"Serv|BST|Transacc"), ("CMF", r"CMF"), ("Hipotecario", r"Hipot"),
+    ("Valores", r"Valo"), ("Credicoop", r"Credicoop"), ("Macro", r"Macro"), ("Coinag", r"Coinag"), ("Santa Fe", r"Santa Fe"),
+    ("Piano", r"Piano"), ("BACS", r"BACS"), ("Wilobank", r"Wilo"), ("Saenz", r"Saenz|S[aá]enz"), ("Chaco", r"Chaco"),
+    ("Entre Ríos", r"E\.? ?R[ií]os|Entre R"), ("Bibank", r"Bibank"), ("Bica", r"Bica"), ("Bice", r"Bice"), ("Brubank", r"Brubank"),
+    ("Ualá", r"Ual[aá]"), ("Formosa", r"Formosa"), ("San Juan", r"San Ju"), ("VOII", r"VOII"), ("Meridian", r"Meridian"),
+    ("Citibank", r"Citi"), ("JP Morgan", r"Morgan"), ("Bank of America", r"Bank Amer"), ("Bank of New York", r"New York"),
+    ("Euroclear", r"Euroclear"), ("Del Sol", r"Del Sol"),
+]
+BANCOS = [(n, re.compile(p, re.I)) for n, p in BANCOS]
+DEPO = re.compile(r"^(Pzo Fi|Cta Cte|Caja de Ahorro)\s*(UVA \$|U\$S|U\$|USD|\$)?\s*\.?\s*(Rem\b)?\s*(.*)$", re.I)
+
+
 def canonico(nombre):
-    """Unifica nombres que son el mismo activo: las cauciones colocadoras se informan 'Merval' o 'BYMA' (es el mismo mercado)."""
+    """Unifica nombres que son el mismo activo:
+    - cauciones colocadoras informadas como 'Merval' o 'BYMA' (es el mismo mercado);
+    - plazos fijos y cuentas, con el nombre del banco completo ('Cta Cte $ Rem Bco Cdad BA' -> 'Cuenta remunerada $ Banco Ciudad')."""
     m = re.match(r"Cauci[oó]n Colocadora\s*(U\$S|U\$|USD|\$)", nombre, re.I)
     if m:
         return "Caución colocadora " + ("US$" if "U" in m.group(1).upper() else "$")
+    m = DEPO.match(nombre.strip())
+    if m:
+        resto = m.group(4)
+        banco = next((n for n, rx in BANCOS if rx.search(resto)), None)
+        if banco:
+            mon = (m.group(2) or "$").upper()
+            mon = "UVA" if mon.startswith("UVA") else "US$" if mon.startswith("U") else "$"
+            tipo = "Plazo fijo" if m.group(1).lower().startswith("pzo") else "Cuenta remunerada" if m.group(3) else "Cuenta a la vista"
+            return f"{tipo} {mon} Banco {banco}"
     return nombre
 
 
