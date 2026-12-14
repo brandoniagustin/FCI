@@ -305,11 +305,12 @@ function carteras(){
   quienTiene();
 }
 function quienTiene(){
-  const q=$("#qt").value.trim().toLowerCase(); const PF=pnPorFondo(); const Q=q.toUpperCase();
+  const sinAc = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const q=sinAc($("#qt").value.trim()); const PF=pnPorFondo(); const Q=q.toUpperCase();
   if(q.length<2){ $("#qt-n").textContent=""; $("#qt-t").innerHTML=`<tbody><tr><td class="vacio">Escribí un ticker (BMA, YPFD, TZXM7…) o parte del nombre, o tocá un activo de la lista de al lado, para ver qué fondos lo tienen.</td></tr></tbody>`; return; }
   const R=[]; for(const [fid,e] of Object.entries(PF)){ const c=CART.fondos[fid]; if(!c||!c.items) continue;
     c.items.forEach(([n,p,k,t])=>{ const porTk = t && t.split("/").some(x=>x===Q || (Q.length>=3 && x.startsWith(Q)));
-      if(porTk || n.toLowerCase().includes(q)) R.push({...e, n, p, k, t, fecha:c.fecha, monto:e.pn*p/100}); }); }
+      if(porTk || sinAc(n).includes(q)) R.push({...e, n, p, k, t, fecha:c.fecha, monto:e.pn*p/100}); }); }
   R.sort((a,b)=>b.monto-a.monto);
   $("#qt-n").textContent = `${R.length} posiciones en ${new Set(R.map(r=>r.fondo)).size} fondos`;
   $("#qt-t").innerHTML=`<thead><tr><th class="iz">Fondo</th><th class="iz">Activo</th><th>% cartera</th><th>Monto estimado</th></tr></thead><tbody>`+
@@ -537,7 +538,18 @@ async function todo(){
   if(Bm) BENCH=Bm;
   if(Ca){ CART=Ca;
     // las cauciones colocadoras se informan como "Merval" o "BYMA" según la gestora: es el mismo mercado, se unifican
-    const canon = n => { const m=n.match(/^Cauci[oó]n Colocadora\s*(U\$S|U\$|USD|\$)/i); return m ? "Caución colocadora "+(/U/i.test(m[1])?"US$":"$") : n; };
+    const BANCOS=[["Ciudad",/C(iu)?dad|BCBA/i],["Córdoba",/C[oó]rdoba|Prov\.? ?Co|Bancor/i],["Provincia",/Prov|Bapro/i],["Nación",/Naci[oó]n/i],["Santander",/Santander|Sant\b/i],
+      ["Galicia",/Galicia/i],["Patagonia",/Patag/i],["Supervielle",/Supervi/i],["BBVA",/BBVA|Franc[eé]s/i],["Comafi",/Comaf/i],["Industrial",/Indus/i],["ICBC",/ICBC/i],
+      ["Mariva",/Mariva/i],["Sol",/\bSol\b/i],["BST",/Serv|BST|Transacc/i],["CMF",/CMF/i],["Hipotecario",/Hipot/i],["Valores",/Valo/i],["Credicoop",/Credicoop/i],
+      ["Macro",/Macro/i],["Coinag",/Coinag/i],["Santa Fe",/Santa Fe/i],["Piano",/Piano/i],["BACS",/BACS/i],["Wilobank",/Wilo/i],["Saenz",/S[aá]enz/i],["Chaco",/Chaco/i],
+      ["Entre Ríos",/E\.? ?R[ií]os|Entre R/i],["Bibank",/Bibank/i],["Bica",/Bica/i],["Bice",/Bice/i],["Brubank",/Brubank/i],["Ualá",/Ual[aá]/i],["Formosa",/Formosa/i],
+      ["San Juan",/San Ju/i],["VOII",/VOII/i],["Meridian",/Meridian/i],["Citibank",/Citi/i],["JP Morgan",/Morgan/i],["Bank of America",/Bank Amer/i],
+      ["Bank of New York",/New York/i],["Euroclear",/Euroclear/i]];
+    const canon = n => { let m=n.match(/^Cauci[oó]n Colocadora\s*(U\$S|U\$|USD|\$)/i); if(m) return "Caución colocadora "+(/U/i.test(m[1])?"US$":"$");
+      m=n.trim().match(/^(Pzo Fi|Cta Cte|Caja de Ahorro)\s*(UVA \$|U\$S|U\$|USD|\$)?\s*\.?\s*(Rem\b)?\s*(.*)$/i);
+      if(m){ const b=BANCOS.find(([,rx])=>rx.test(m[4])); if(b){ const mon=/^UVA/i.test(m[2]||"")?"UVA":/^U/i.test(m[2]||"")?"US$":"$";
+        return `${/^pzo/i.test(m[1])?"Plazo fijo":m[3]?"Cuenta remunerada":"Cuenta a la vista"} ${mon} Banco ${b[0]}`; } }
+      return n; };
     for(const v of Object.values(CART.fondos)){ if(!v.items) continue; const m=new Map();
       v.items.forEach(([n,p,k,t])=>{ const c=canon(n); if(m.has(c)) m.get(c)[1]=+(m.get(c)[1]+p).toFixed(2); else m.set(c,[c,p,k,t]); });
       const L=[...m.values()]; v.items=[...L.filter(i=>i[2]!=="Resto y otros").sort((a,b)=>b[1]-a[1]), ...L.filter(i=>i[2]==="Resto y otros")]; } }
