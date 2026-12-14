@@ -56,6 +56,10 @@
   .cart{max-width:860px;display:grid;grid-template-columns:minmax(0,1fr) 170px 180px 52px;gap:4px 10px;align-items:center;font-size:12.5px;padding:6px 4px 4px 18px}
   .cart .cb{height:8px;background:#1f2731;border-radius:4px;overflow:hidden} .cart .cb i{display:block;height:100%;border-radius:4px}
   #qt-t td.iz{white-space:normal}
+  .ta-caja{max-height:760px;overflow:auto} .ta-caja thead th{position:sticky;top:0;background:var(--panel)}
+  h2.sec{flex-wrap:wrap;white-space:nowrap;row-gap:6px} h2.sec small{white-space:normal}
+  h2.sec .al{margin-left:auto;font-size:11.5px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--mut);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;white-space:nowrap}
+  h2.sec .al b{color:var(--txt);font-weight:600}
   .refs{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--mut);margin:-4px 0 10px}
   .refs b{color:var(--txt);font-weight:600}
   tr.ref td{background:rgba(91,156,240,.06);font-style:italic} tr.ref td:first-child{font-style:normal}
@@ -89,13 +93,13 @@
 </head>
 <body>
 <header>
-  <div><h1>Fondos Comunes de Inversión</h1><span class="sub">planilla diaria de la CAFCI</span></div>
-  <div class="hora">Datos al <b id="fecha">—</b></div>
+  <div><h1>Fondos Comunes de Inversión</h1><span class="sub">fuente: página web de la CAFCI</span></div>
+  <div class="hora">Datos al <b id="fecha">—</b><span id="fecha-sub" class="chico" style="display:block;text-align:right"></span></div>
 </header>
 <nav class="saltos"><a href="#industria">🏛️ Industria</a><a href="#flujos">💸 Flujos</a><a href="#mm">💧 Money Market</a><a href="#ranking">🏆 Rankings</a><a href="#carteras">📊 Carteras</a><a href="#buscador">🔎 Buscador</a></nav>
 
 <section class="bloque" id="industria">
-  <h2 class="sec">🏛️ Patrimonio de la industria <small>en pesos; los fondos en dólares se pasan al tipo de cambio que usa la planilla</small></h2>
+  <h2 class="sec">🏛️ Patrimonio de la industria <small>en pesos; los fondos en dólares se pasan al tipo de cambio que informa la CAFCI</small><span class="al" id="al-industria"></span></h2>
   <div class="kpis" id="kpis"></div>
   <div class="grid2">
     <div class="card"><h3>Por tipo de fondo <span class="der mut chico" id="tipos-pie"></span></h3><div class="barras" id="tipos"></div></div>
@@ -104,7 +108,7 @@
 </section>
 
 <section class="bloque" id="flujos">
-  <h2 class="sec">💸 Flujos de la industria <small>suscripciones netas de rescates, estimadas con la variación diaria de cuotapartes</small></h2>
+  <h2 class="sec">💸 Flujos de la industria <small>suscripciones netas de rescates, estimadas con la variación diaria de cuotapartes</small><span class="al" id="al-flujos"></span></h2>
   <div class="grid2">
     <div class="card"><h3>Suscripciones netas por tipo <span class="der mut chico" id="fl-fecha"></span></h3><div id="fl-puente"></div></div>
     <div class="card"><h3>Por tipo de fondo <span class="der mut chico">miles de millones de pesos</span></h3><div class="scroll"><table id="fl-tipos"></table></div></div>
@@ -116,7 +120,7 @@
 </section>
 
 <section class="bloque" id="mm">
-  <h2 class="sec">💧 Money Market <small>fondos de mercado de dinero · TNA estimada con la variación de la cuotaparte</small></h2>
+  <h2 class="sec">💧 Money Market <small>fondos de mercado de dinero · TNA estimada con la variación de la cuotaparte</small><span class="al" id="al-mm"></span></h2>
   <div class="card">
     <div class="filtros" id="mm-f">
       <button class="chip on" data-m="ARS">Pesos</button><button class="chip" data-m="USD">Dólares</button>
@@ -129,7 +133,7 @@
 </section>
 
 <section class="bloque" id="ranking">
-  <h2 class="sec">🏆 Rankings por categoría <small>rendimiento de la cuotaparte, sin contar distribución de utilidades</small></h2>
+  <h2 class="sec">🏆 Rankings por categoría <small>rendimiento de la cuotaparte, sin contar distribución de utilidades</small><span class="al" id="al-ranking"></span></h2>
   <div class="card">
     <div class="filtros">
       <select id="rk-tipo"></select>
@@ -146,10 +150,10 @@
 </section>
 
 <section class="bloque" id="carteras">
-  <h2 class="sec">📊 Carteras <small>principales activos que informa cada fondo a la CAFCI, en % de su patrimonio · se ponderan por el patrimonio de cada fondo</small></h2>
+  <h2 class="sec">📊 Carteras <small>principales activos que informa cada fondo a la CAFCI, en % de su patrimonio · se ponderan por el patrimonio de cada fondo</small><span class="al" id="al-carteras"></span></h2>
   <div class="card"><h3>Composición por tipo de fondo <span class="der mut chico" id="cp-pie"></span></h3><div id="cp"></div></div>
   <div class="grid2" style="margin-top:18px">
-    <div class="card"><h3>Activos más tenidos por la industria <span class="der"><select id="ta-cat"></select></span></h3><div class="scroll"><table id="ta"></table></div></div>
+    <div class="card"><h3>Activos más tenidos por la industria <span class="der"><select id="ta-cat"></select></span></h3><div class="scroll ta-caja"><table id="ta"></table></div><div class="pag" id="ta-pag"></div></div>
     <div class="card"><h3>¿Qué fondos tienen…?</h3>
       <div class="filtros"><input class="buscar" id="qt" placeholder="Ticker o nombre: BMA, YPFD, GGAL, TZXM7, AL30, Lecap, Cedear…" style="flex:1"><span class="mut chico" id="qt-n"></span></div>
       <div class="scroll"><table id="qt-t"></table></div></div>
@@ -157,7 +161,7 @@
 </section>
 
 <section class="bloque" id="buscador">
-  <h2 class="sec">🔎 Buscador de fondos <small>todas las clases con patrimonio · "Por fondo" suma las clases y pondera los rendimientos por patrimonio; tocá un fondo para ver sus clases</small></h2>
+  <h2 class="sec">🔎 Buscador de fondos <small>todas las clases con patrimonio · "Por fondo" suma las clases y pondera los rendimientos por patrimonio; tocá un fondo para ver sus clases</small><span class="al" id="al-buscador"></span></h2>
   <div class="card">
     <div class="filtros">
       <input class="buscar" id="bq" placeholder="Fondo o sociedad gerente…">
@@ -175,9 +179,9 @@
 </section>
 
 <footer>
-  Fuente: planilla diaria de la Cámara Argentina de Fondos Comunes de Inversión (CAFCI), valores sujetos a revisión. Las suscripciones netas se estiman con la variación de cuotapartes del día.
+  Fuente: página web de la Cámara Argentina de Fondos Comunes de Inversión (CAFCI, <a href="https://www.cafci.org.ar" target="_blank" rel="noopener">cafci.org.ar</a>), valores sujetos a revisión. Las suscripciones netas se estiman con la variación de cuotapartes del día.
   La TNA de los money market se calcula con la variación de la cuotaparte del último día y del mes. Referencias: CER, Badlar, TAMAR y plazo fijo del BCRA (las tasas se capitalizan a diario);
-  dólar oficial, MEP, CCL, Merval y Rofex 20 de las otras páginas de este sitio, medidos entre las mismas fechas que la planilla. Información pública, no constituye recomendación de inversión.
+  dólar oficial, MEP, CCL, Merval y Rofex 20 de las otras páginas de este sitio, medidos entre las mismas fechas que los datos de la CAFCI. Información pública, no constituye recomendación de inversión.
 </footer>
 
 <script>
@@ -291,9 +295,11 @@ function carteras(){
   const act={}; for(const [fid,e] of Object.entries(PF)){ const c=CART.fondos[fid]; if(!c||!c.items) continue;
     c.items.forEach(([n,p,k,t])=>{ if(k==="Resto y otros") return; const key=t||n; const a=act[key]=act[key]||{n,k,t,monto:0,fondos:0}; a.monto+=e.pn*p/100; a.fondos++; }); }
   const lista=Object.values(act);
-  const sel=$("#ta-cat"); if(!sel.options.length){ sel.innerHTML=`<option value="-liq" selected>Sin plazo fijo, cuentas ni cauciones</option><option value="">Todos los activos</option>`+[...new Set(lista.map(a=>a.k))].sort().map(k=>`<option>${k}</option>`).join(""); sel.onchange=carteras; }
+  const sel=$("#ta-cat"); if(!sel.options.length){ sel.innerHTML=`<option value="-liq" selected>Sin plazo fijo, cuentas ni cauciones</option><option value="">Todos los activos</option>`+[...new Set(lista.map(a=>a.k))].sort().map(k=>`<option>${k}</option>`).join(""); sel.onchange=()=>{ taN=25; carteras(); }; }
   const LIQ=["Plazo fijo","Cuentas a la vista","Cauciones"];
-  const L=lista.filter(a=>!sel.value||(sel.value==="-liq"?!LIQ.includes(a.k):a.k===sel.value)).sort((a,b)=>b.monto-a.monto).slice(0,25);
+  const TODO=lista.filter(a=>!sel.value||(sel.value==="-liq"?!LIQ.includes(a.k):a.k===sel.value)).sort((a,b)=>b.monto-a.monto);
+  const L=TODO.slice(0,taN);
+  $("#ta-pag").innerHTML = `<span>Mostrando ${nf(L.length)} de ${nf(TODO.length)} activos</span>` + (L.length<TODO.length ? `<button data-n="${taN+25}">Ver 25 más</button><button data-n="99999">Ver todos</button>` : (TODO.length>25?`<button data-n="25">Ver menos</button>`:""));
   $("#ta").innerHTML=`<thead><tr><th>#</th><th class="iz">Activo</th><th class="iz">Tipo</th><th>Monto estimado</th><th>Fondos</th></tr></thead><tbody>`+
     (L.length?L.map((a,i)=>`<tr class="clic" data-q="${esc(a.t||a.n)}" style="cursor:pointer"><td class="mut">${i+1}</td><td class="iz"><b>${esc(a.n)}</b>${tkTag(a.t)}</td><td class="iz">${catTag(a.k)}</td><td>${plata(a.monto,"ARS")}</td><td>${a.fondos}</td></tr>`).join(""):`<tr><td colspan="5" class="vacio">Sin datos.</td></tr>`)+`</tbody>`;
   quienTiene();
@@ -310,6 +316,8 @@ function quienTiene(){
     (R.length?R.slice(0,60).map(r=>`<tr><td class="iz"><b>${esc(r.fondo)}</b><span class="sub2">${esc(r.gerente)} · ${r.tipo}</span></td><td class="iz">${esc(r.n)}${tkTag(r.t)}<span class="sub2">${catTag(r.k)}</span></td><td><b>${nf(r.p,1)}%</b></td><td>${plata(r.monto,"ARS")}<span class="sub2">al ${r.fecha?fdc(r.fecha):"—"}</span></td></tr>`).join(""):`<tr><td colspan="4" class="vacio">Ningún fondo lo informa entre sus principales activos.</td></tr>`)+`</tbody>`;
 }
 $("#qt").oninput = quienTiene;
+let taN=25;
+$("#ta-pag").onclick = e => { const b=e.target.closest("button"); if(!b) return; taN=+b.dataset.n; carteras(); };
 $("#ta").onclick = e => { const tr=e.target.closest("tr.clic"); if(!tr) return; $("#qt").value=tr.dataset.q; quienTiene(); };
 
 async function cargar(n){ try{ const r=await fetch(`data/${n}.json?t=${Date.now()}`); return r.ok? await r.json(): null; }catch(e){ return null; } }
@@ -500,6 +508,30 @@ $("#bq-t").onclick = e => { const tr=e.target.closest("tr.grupo"); if(tr){ const
 ["#bq","#bq-tipo","#bq-mon","#bq-ger","#bq-bench"].forEach(s=>$(s).oninput=()=>{ bqPag=0; buscador(); });
 $("#bq-ant").onclick=()=>{ bqPag--; buscador(); }; $("#bq-sig").onclick=()=>{ bqPag++; buscador(); };
 
+// ---- fecha de cada dato
+function fechas(){
+  if(!META.fecha) return;
+  const per = `día ${META.anterior?fdc(META.anterior)+"→":""}${fdc(META.fecha)} · mes desde ${META.mes?fdc(META.mes):"—"} · año desde ${META.anio?fd(META.anio):"—"} · 12 meses desde ${META.doce?fd(META.doce):"—"}`;
+  const act = META.actualizado ? new Date(META.actualizado).toLocaleString("es-AR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"America/Argentina/Buenos_Aires"}) : "";
+  $("#fecha-sub").textContent = act ? `actualizado el ${act}` : "";
+  const p = H.at(-1);
+  $("#al-industria").innerHTML = `al <b>${fd(p?p.fecha:META.fecha)}</b>${p&&p.anterior?" vs "+fdc(p.anterior):""}`;
+  $("#al-flujos").innerHTML = `al <b>${fd(p?p.fecha:META.fecha)}</b>`;
+  $("#al-mm").innerHTML = `al <b>${fd(META.fecha)}</b> · TNA del mes desde ${META.mes?fdc(META.mes):"—"}`;
+  $("#al-ranking").innerHTML = `al <b>${fd(META.fecha)}</b> · ${per}`;
+  $("#al-buscador").innerHTML = `al <b>${fd(META.fecha)}</b>`;
+  // carteras: cada fondo informa la suya; se muestra la fecha más común y el rango
+  const fs = Object.values(CART.fondos||{}).map(v=>v.fecha).filter(Boolean).sort();
+  if(fs.length){ const c={}; fs.forEach(f=>c[f]=(c[f]||0)+1); const moda=Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0];
+    $("#al-carteras").innerHTML = `mayoría al <b>${fd(moda)}</b> · ${nf(c[moda]/fs.length*100,0)}% de los fondos${fs[0]!==fs.at(-1)?` · la más vieja del ${fd(fs[0])}`:""}`; }
+  else $("#al-carteras").innerHTML = "sin carteras cargadas todavía";
+  // referencias
+  const R = BENCH.referencias||[];
+  if(R.length){ const ult=[...new Set(R.map(r=>r.ultimo&&r.ultimo[0]).filter(Boolean))].sort();
+    $("#al-buscador").innerHTML += ` · referencias al ${ult.length?(ult[0]!==ult.at(-1)?fdc(ult[0])+"–":"")+fdc(ult.at(-1)):"—"}`;
+    $("#al-ranking").innerHTML += ` · referencias al ${ult.length?(ult[0]!==ult.at(-1)?fdc(ult[0])+"–":"")+fdc(ult.at(-1)):"—"}`; }
+}
+
 async function todo(){
   const [D, Hi, Ca, Bm] = await Promise.all([cargar("fondos"), cargar("historia"), cargar("carteras"), cargar("benchmarks")]);
   if(Bm) BENCH=Bm;
@@ -518,6 +550,7 @@ async function todo(){
     $("#bq-ger").innerHTML = `<option value="">Todas las sociedades gerentes</option>`+[...new Set(F.map(f=>f.gerente))].sort().map(g=>`<option>${esc(g)}</option>`).join("");
   }
   opcionesBench($("#rk-bench")); opcionesBench($("#bq-bench"));
+  fechas();
   industria(); flujos(); moneyMarket(); ranking(); carteras(); buscador();
 }
 todo(); setInterval(todo, 30*60*1000);
