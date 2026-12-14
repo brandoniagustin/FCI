@@ -113,7 +113,7 @@
   <div><h1>Fondos Comunes de Inversión</h1><span class="sub">fuente: página web de la CAFCI</span></div>
   <div class="hora">Datos al <b id="fecha">—</b><span id="fecha-sub" class="chico" style="display:block;text-align:right"></span></div>
 </header>
-<nav class="saltos"><a href="#industria">🏛️ Industria</a><a href="#flujos">💸 Flujos</a><a href="#gestoras">🏢 Gestoras</a><a href="#depositarias">🏦 Depositarias</a><a href="#mm">💧 Money Market</a><a href="#ranking">🏆 Rankings</a><a href="#carteras">📊 Carteras</a><a href="#buscador">🔎 Buscador</a></nav>
+<nav class="saltos"><a href="#industria">🏛️ Industria</a><a href="#flujos">💸 Flujos</a><a href="#gestoras">🏢 Gestoras</a><a href="#depositarias">🏦 Depositarias</a><a href="#ranking">🏆 Rankings</a><a href="#carteras">📊 Carteras</a><a href="#buscador">🔎 Buscador</a></nav>
 
 <section class="bloque" id="industria">
   <h2 class="sec">🏛️ Patrimonio de la industria <small>en pesos; los fondos en dólares se pasan al tipo de cambio que informa la CAFCI</small><span class="al" id="al-industria"></span></h2>
@@ -159,19 +159,6 @@
     </div>
     <div class="scroll"><table id="de-t"></table></div>
     <div id="de-mas" style="margin-top:10px"></div>
-  </div>
-</section>
-
-<section class="bloque" id="mm">
-  <h2 class="sec">💧 Money Market <small>fondos de mercado de dinero · TNA estimada con la variación de la cuotaparte</small><span class="al" id="al-mm"></span></h2>
-  <div class="card">
-    <div class="filtros" id="mm-f">
-      <button class="chip on" data-m="ARS">Pesos</button><button class="chip" data-m="USD">Dólares</button>
-      <span class="sep"></span>
-      <label class="chk"><input type="checkbox" id="mm-chicos"> Incluir fondos chicos</label>
-      <span class="vista" id="mm-v"><button class="chip on" data-v="fondo">Por fondo</button><button class="chip" data-v="clase">Por clase</button></span>
-    </div>
-    <div class="scroll"><table id="mm-t"></table></div>
   </div>
 </section>
 
@@ -270,7 +257,7 @@ function consolidar(L){
 }
 const vista = id => document.querySelector(`#${id} .chip.on`).dataset.v;
 document.querySelectorAll(".vista").forEach(v=>v.onclick=e=>{ const b=e.target.closest(".chip"); if(!b) return;
-  v.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",c===b)); ({"mm-v":moneyMarket,"rk-v":ranking,"bq-v":()=>{bqPag=0;buscador();}})[v.id](); });
+  v.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",c===b)); ({"rk-v":ranking,"bq-v":()=>{bqPag=0;buscador();}})[v.id](); });
 const nomCl = f => `<b>${esc(f.fondo)}</b>${f.clases ? (f.clases.length>1?`<span class="ncl">${f.clases.length} clases</span>`:(f.clases[0].clase?` <span class="mut chico">Clase ${esc(f.clases[0].clase)}</span>`:"")) : (f.clase?` <span class="mut chico">Clase ${esc(f.clase)}</span>`:"")}`;
 const honTxt = f => f.hon_max!=null && f.hon_max!==f.honorarios ? `${nf(f.honorarios,2)}–${nf(f.hon_max,2)}%` : f.honorarios!=null ? nf(f.honorarios,2)+"%" : "—";
 
@@ -504,35 +491,8 @@ function historiaFlujos(){
     <svg viewBox="0 0 ${W} ${Hh}" style="width:100%;height:auto;display:block">${svg}</svg>`;
 }
 
-// ---------------- money market
-let mmMon="ARS";
-function moneyMarket(){
-  const dD = META.anterior ? dias(META.fecha, META.anterior) : 1, dM = META.mes ? dias(META.fecha, META.mes) : 30;
-  const chicos=$("#mm-chicos").checked, porFondo=vista("mm-v")==="fondo";
-  let L = F.filter(f=>f.tipo==="Mercado de Dinero" && (mmMon==="ARS" ? f.moneda==="ARS" : f.moneda!=="ARS"));
-  L = (porFondo ? consolidar(L) : L).filter(f=>f.fecha===META.fecha && f.var_d!=null);
-  if(!chicos) L = L.filter(f=> mmMon==="ARS" ? f.pn>=1e10 : f.pn>=5e6);
-  L.forEach(f=>{ f._tnaD = f.var_d/100*365/dD*100; f._tnaM = f.var_m!=null ? f.var_m/100*365/dM*100 : null; });
-  L.sort((a,b)=>(b._tnaM??-1e9)-(a._tnaM??-1e9));
-  $("#mm-t").innerHTML = `<thead><tr><th>#</th><th class="iz">Fondo</th><th>TNA último día</th><th>TNA del mes</th><th>Rend. ${new Date(META.fecha).getFullYear()}</th><th>Patrimonio</th><th>Susc. netas día</th><th>Rescate</th><th>Honorarios</th></tr></thead><tbody>` +
-    (L.length ? L.map((f,i)=>{
-      const multi = (f.clases && f.clases.length>1) || !!carteraDe(f), varias = f.clases && f.clases.length>1;
-      const fila = (x,det) => { const tD=x.var_d!=null?x.var_d/100*365/dD*100:null, tM=x.var_m!=null?x.var_m/100*365/dM*100:null;
-        return `<tr class="${det?"det":multi?"grupo":""}" ${!det&&multi?`data-g="mm${i}"`:""} ${det?`data-d="mm${i}" hidden`:""}>
-        <td class="mut">${det?"":i+1}</td><td class="iz">${det?`<span style="padding-left:18px">Clase ${esc(x.clase||"única")}</span>`:`${multi?'<span class="flecha">▸</span> ':""}${nomCl(x)}<span class="sub2">${esc(x.gerente)}</span>`}</td>
-        <td>${tD!=null?nf(tD,2)+"%":"—"}</td><td>${det?"":"<b>"}${tM!=null?nf(tM,2)+"%":"—"}${det?"":"</b>"}</td><td>${pct(x.var_a)}</td><td>${plata(x.pn,x.moneda)}</td>
-        <td class="${(x.flujo||0)>=0?"up":"down"}">${x.flujo?milM(x.flujo):"—"}</td><td>${rescate(x.plazo)}</td><td>${det?(x.honorarios!=null?nf(x.honorarios,2)+"%":"—"):honTxt(x)}</td></tr>`; };
-      return fila(f,false) + (varias ? f.clases.map(c=>fila(c,true)).join("") : "") + filaCartera(f,"mm"+i,9); }).join("")
-     : `<tr><td colspan="9" class="vacio">Sin fondos con ese filtro.</td></tr>`) +
-    (mmMon==="ARS" ? (()=>{ const R=refsDe(["badlar","tamar","pf30","cer"]); return R.length ? `<tr class="ref-sep"><td></td><td colspan="8">Referencias</td></tr>` + R.map(r=>{
-      const tD=r.per.var_d!=null?r.per.var_d/100*365/dD*100:null, tM=r.per.var_m!=null?r.per.var_m/100*365/dM*100:null;
-      return `<tr class="ref"><td></td><td class="iz"><b>${r.nombre}</b><span class="sub2">${r.tipo==="tasa"?"TNA del BCRA capitalizada a diario":"variación del CER (BCRA)"}</span></td><td>${tD!=null?nf(tD,2)+"%":"—"}</td><td><b>${tM!=null?nf(tM,2)+"%":"—"}</b></td><td>${pct(r.per.var_a)}</td><td></td><td></td><td></td><td></td></tr>`; }).join("") : ""; })() : "") + `</tbody>`;
-}
-$("#mm-f").onclick = e => { const b=e.target.closest(".chip"); if(!b) return; document.querySelectorAll("#mm-f .chip").forEach(c=>c.classList.toggle("on",c===b)); mmMon=b.dataset.m; moneyMarket(); };
-$("#mm-chicos").onchange = moneyMarket;
 function desplegar(e, sel){ const g=e.target.closest(".grupo"); if(!g||!g.dataset.g) return; const ab=!g.classList.contains("abierta"); g.classList.toggle("abierta",ab);
   document.querySelectorAll(`${sel} [data-d="${g.dataset.g}"]`).forEach(d=>d.hidden=!ab); }
-$("#mm-t").onclick = e => desplegar(e, "#mm-t");
 
 // ---------------- rankings
 let rkPer="var_m";
@@ -609,7 +569,6 @@ function fechas(){
   $("#al-flujos").innerHTML = `al <b>${fd(p?p.fecha:META.fecha)}</b>`;
   $("#al-gestoras").innerHTML = `al <b>${fd(META.fecha)}</b>`;
   $("#al-depositarias").innerHTML = `al <b>${fd(META.fecha)}</b>`;
-  $("#al-mm").innerHTML = `al <b>${fd(META.fecha)}</b> · TNA del mes desde ${META.mes?fdc(META.mes):"—"}`;
   $("#al-ranking").innerHTML = `al <b>${fd(META.fecha)}</b> · ${per}`;
   $("#al-buscador").innerHTML = `al <b>${fd(META.fecha)}</b>`;
   // carteras: cada fondo informa la suya; se muestra la fecha más común y el rango
@@ -655,7 +614,7 @@ async function todo(){
   opcionesBench($("#rk-bench")); opcionesBench($("#bq-bench"));
   fechas();
   ["#ge-tipo","#de-tipo"].forEach(id=>$(id).innerHTML = `<option value="">Todos los tipos</option>`+[...new Set(F.map(f=>f.tipo))].sort().map(t=>`<option>${t}</option>`).join(""));
-  industria(); flujos(); gestoras(); moneyMarket(); ranking(); carteras(); buscador();
+  industria(); flujos(); gestoras(); ranking(); carteras(); buscador();
 }
 todo(); setInterval(todo, 30*60*1000);
 </script>
