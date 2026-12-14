@@ -56,6 +56,11 @@
   .cart{max-width:860px;display:grid;grid-template-columns:minmax(0,1fr) 170px 180px 52px;gap:4px 10px;align-items:center;font-size:12.5px;padding:6px 4px 4px 18px}
   .cart .cb{height:8px;background:#1f2731;border-radius:4px;overflow:hidden} .cart .cb i{display:block;height:100%;border-radius:4px}
   #qt-t td.iz{white-space:normal}
+  .refs{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--mut);margin:-4px 0 10px}
+  .refs b{color:var(--txt);font-weight:600}
+  tr.ref td{background:rgba(91,156,240,.06);font-style:italic} tr.ref td:first-child{font-style:normal}
+  tr.ref-sep td{border-top:1px solid var(--line);color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.6px;padding-top:12px;text-align:left}
+  .bm{font-size:11.5px;white-space:nowrap} .bm .d{font-weight:700;margin-left:4px}
   .tk{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.3px;padding:0 5px;border-radius:4px;background:#232b36;color:var(--acc);margin-left:6px}
   .cat{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--mut)} .cat i{width:8px;height:8px;border-radius:2px;display:inline-block}
   .apil{display:flex;height:16px;border-radius:5px;overflow:hidden;background:#1f2731} .apil i{display:block;height:100%}
@@ -132,6 +137,7 @@
       <span class="sep"></span>
       <span id="rk-per"><button class="chip" data-p="var_d">Día</button><button class="chip on" data-p="var_m">Mes</button><button class="chip" data-p="var_a">Año</button><button class="chip" data-p="var_12">12 meses</button></span>
       <span class="sep"></span>
+      <select id="rk-bench" title="Benchmark declarado en la CAFCI"></select>
       <select id="rk-min"><option value="0">Sin patrimonio mínimo</option><option value="1e9" selected>Patrimonio ≥ $ 1.000 M</option><option value="1e10">≥ $ 10.000 M</option><option value="1e11">≥ $ 100.000 M</option></select>
       <span class="vista" id="rk-v"><button class="chip on" data-v="fondo">Por fondo</button><button class="chip" data-v="clase">Por clase</button></span>
     </div>
@@ -158,9 +164,11 @@
       <select id="bq-tipo"></select>
       <select id="bq-mon"><option value="">Todas las monedas</option><option value="ARS">Pesos</option><option value="USD">Dólares</option><option value="USD billete">Dólares billete</option></select>
       <select id="bq-ger"></select>
+      <select id="bq-bench" title="Benchmark declarado en la CAFCI"></select>
       <span class="vista" id="bq-v"><button class="chip on" data-v="fondo">Por fondo</button><button class="chip" data-v="clase">Por clase</button></span>
       <span class="mut chico" id="bq-n"></span>
     </div>
+    <div id="bq-refs" class="refs"></div>
     <div class="scroll"><table id="bq-t"></table></div>
     <div class="pag"><button id="bq-ant">‹ Anterior</button><span id="bq-pag"></span><button id="bq-sig">Siguiente ›</button></div>
   </div>
@@ -168,7 +176,8 @@
 
 <footer>
   Fuente: planilla diaria de la Cámara Argentina de Fondos Comunes de Inversión (CAFCI), valores sujetos a revisión. Las suscripciones netas se estiman con la variación de cuotapartes del día.
-  La TNA de los money market se calcula con la variación de la cuotaparte del último día y del mes. Información pública, no constituye recomendación de inversión.
+  La TNA de los money market se calcula con la variación de la cuotaparte del último día y del mes. Referencias: CER, Badlar, TAMAR y plazo fijo del BCRA (las tasas se capitalizan a diario);
+  dólar oficial, MEP, CCL, Merval y Rofex 20 de las otras páginas de este sitio, medidos entre las mismas fechas que la planilla. Información pública, no constituye recomendación de inversión.
 </footer>
 
 <script>
@@ -238,6 +247,24 @@ function carteraHTML(x){
     <div class="cart">${c.items.map(([n,p,k,t])=>`<div>${esc(n)}${tkTag(t)}</div><div>${catTag(k)}</div><div class="cb"><i style="width:${(p/mx*100).toFixed(1)}%;background:${CATC[k]||"#878787"}"></i></div><div style="text-align:right">${nf(p,1)}%</div>`).join("")}</div>`;
 }
 const filaCartera = (x,id,cols) => carteraDe(x) ? `<tr class="det" data-d="${id}" hidden><td colspan="${cols}" style="white-space:normal;text-align:left">${carteraHTML(x)}</td></tr>` : "";
+// ---- benchmarks
+let BENCH={referencias:[],bench_fondo:{},bench_ref:{}};
+const REFD = () => Object.fromEntries((BENCH.referencias||[]).map(r=>[r.id,r]));
+const benchNombre = x => { const fid=fondoId(x); return fid!=null ? (BENCH.bench_fondo||{})[String(fid)] || "No registrado" : "No registrado"; };
+const benchRef = x => { const r=(BENCH.bench_ref||{})[benchNombre(x)]; return r ? REFD()[r] : null; };
+function benchTxt(x, per){
+  const n=benchNombre(x); if(n==="No registrado") return '<span class="mut chico">—</span>';
+  const r=benchRef(x), v=x[per], b=r&&r.per?r.per[per]:null;
+  if(v==null||b==null) return `<span class="bm mut" title="${r?"":"La página no replica este benchmark"}">${esc(n)}</span>`;
+  const d=v-b; return `<span class="bm" title="${esc(r.nombre)} rindió ${nf(b,2)}% ${PER[per]}">${esc(n)}<span class="d ${d>=0?"up":"down"}">${d>=0?"+":""}${nf(d,2)} pp</span></span>`;
+}
+const REFS_ARS = ["cer","badlar","tamar","pf30","a3500","mep","ccl","merval","rofex20"];
+function refsDe(ids){ const R=REFD(); return ids.map(i=>R[i]).filter(r=>r&&r.per); }
+function opcionesBench(sel){
+  if(sel.options.length) return;
+  const cnt={}; F.forEach(f=>{ const n=benchNombre(f); cnt[n]=(cnt[n]||0)+1; });
+  sel.innerHTML = `<option value="">Todos los benchmarks</option>` + Object.keys(cnt).sort((a,b)=>(a==="No registrado")-(b==="No registrado")||(a==="Otro")-(b==="Otro")||a.localeCompare(b)).map(n=>`<option>${esc(n)}</option>`).join("");
+}
 // patrimonio en pesos por fondo (suma de clases)
 function pnPorFondo(){ const m={}; F.forEach(f=>{ const fid=CART.clase_a_fondo[String(f.id)]; if(fid==null) return; const e=m[fid]=m[fid]||{pn:0,tipo:f.tipo,fondo:f.fondo,gerente:f.gerente,moneda:f.moneda}; e.pn+=f.pn_pesos; }); return m; }
 function carteras(){
@@ -398,7 +425,10 @@ function moneyMarket(){
         <td>${tD!=null?nf(tD,2)+"%":"—"}</td><td>${det?"":"<b>"}${tM!=null?nf(tM,2)+"%":"—"}${det?"":"</b>"}</td><td>${pct(x.var_a)}</td><td>${plata(x.pn,x.moneda)}</td>
         <td class="${(x.flujo||0)>=0?"up":"down"}">${x.flujo?milM(x.flujo):"—"}</td><td>${rescate(x.plazo)}</td><td>${det?(x.honorarios!=null?nf(x.honorarios,2)+"%":"—"):honTxt(x)}</td></tr>`; };
       return fila(f,false) + (varias ? f.clases.map(c=>fila(c,true)).join("") : "") + filaCartera(f,"mm"+i,9); }).join("")
-     : `<tr><td colspan="9" class="vacio">Sin fondos con ese filtro.</td></tr>`) + `</tbody>`;
+     : `<tr><td colspan="9" class="vacio">Sin fondos con ese filtro.</td></tr>`) +
+    (mmMon==="ARS" ? (()=>{ const R=refsDe(["badlar","tamar","pf30","cer"]); return R.length ? `<tr class="ref-sep"><td></td><td colspan="8">Referencias</td></tr>` + R.map(r=>{
+      const tD=r.per.var_d!=null?r.per.var_d/100*365/dD*100:null, tM=r.per.var_m!=null?r.per.var_m/100*365/dM*100:null;
+      return `<tr class="ref"><td></td><td class="iz"><b>${r.nombre}</b><span class="sub2">${r.tipo==="tasa"?"TNA del BCRA capitalizada a diario":"variación del CER (BCRA)"}</span></td><td>${tD!=null?nf(tD,2)+"%":"—"}</td><td><b>${tM!=null?nf(tM,2)+"%":"—"}</b></td><td>${pct(r.per.var_a)}</td><td></td><td></td><td></td><td></td></tr>`; }).join("") : ""; })() : "") + `</tbody>`;
 }
 $("#mm-f").onclick = e => { const b=e.target.closest(".chip"); if(!b) return; document.querySelectorAll("#mm-f .chip").forEach(c=>c.classList.toggle("on",c===b)); mmMon=b.dataset.m; moneyMarket(); };
 $("#mm-chicos").onchange = moneyMarket;
@@ -411,7 +441,8 @@ let rkPer="var_m";
 const PER = {var_d:"del día", var_m:"del mes", var_a:"del año", var_12:"a 12 meses"};
 function ranking(){
   const tipo=$("#rk-tipo").value, mon=$("#rk-mon").value, min=+$("#rk-min").value, porFondo=vista("rk-v")==="fondo";
-  let L = F.filter(f=>f.tipo===tipo && f.moneda===mon);
+  const bsel=$("#rk-bench").value;
+  let L = F.filter(f=>f.tipo===tipo && f.moneda===mon && (!bsel || benchNombre(f)===bsel));
   L = (porFondo ? consolidar(L) : L).filter(f=>f.pn_pesos>=min && f[rkPer]!=null && f.fecha===META.fecha);
   L.sort((a,b)=>b[rkPer]-a[rkPer]);
   if(!L.length){ $("#rk").innerHTML=`<div class="vacio">No hay fondos con ese filtro. Probá bajar el patrimonio mínimo o cambiar la moneda.</div>`; return; }
@@ -424,25 +455,32 @@ function ranking(){
       <td class="iz chico">${det?"":x.tipo}</td><td class="iz">${det?"":monTag(x.moneda)}</td>
       ${C.map(([k])=>`<td class="${k===rkPer?"sel":""}">${k===rkPer&&!det?"<b>":""}${pct(x[k])}${k===rkPer&&!det?"</b>":""}</td>`).join("")}
       <td>${plata(x.pn,x.moneda)}</td><td class="${(x.flujo||0)>=0?"up":"down"}">${x.flujo?milM(x.flujo):"—"}</td>
-      <td>${det?(x.honorarios!=null?nf(x.honorarios,2)+"%":"—"):honTxt(x)}</td><td>${rescate(x.plazo)}</td></tr>`; };
+      <td>${det?(x.honorarios!=null?nf(x.honorarios,2)+"%":"—"):honTxt(x)}</td><td>${rescate(x.plazo)}</td><td class="iz">${det?"":benchTxt(x,rkPer)}</td></tr>`; };
   const bloque=(f,n,sep)=>fila(f,false,"rk"+n,n,sep) + (f.clases&&f.clases.length>1 ? f.clases.map(c=>fila(c,true,"rk"+n)).join("") : "") + filaCartera(f,"rk"+n,12);
   $("#rk").innerHTML = `<div class="mut chico" style="margin-bottom:6px">${L.length} ${porFondo?"fondos (clases consolidadas, rendimiento ponderado por patrimonio)":"clases"} · ordenado por rendimiento ${PER[rkPer]}${cola.length?" · los 10 mejores y los 5 peores":""}</div>
-    <div class="scroll"><table><thead><tr><th>#</th><th class="iz">Fondo</th><th class="iz">Tipo</th><th class="iz">Moneda</th>${C.map(([k,n])=>`<th class="${k===rkPer?"sel":""}">${n}${k===rkPer?" ↓":""}</th>`).join("")}<th>Patrimonio</th><th>Susc. netas</th><th>Honorarios</th><th>Rescate</th></tr></thead><tbody>` +
-    top.map((f,i)=>bloque(f,i+1)).join("") + cola.map((f,i)=>bloque(f,L.length-cola.length+i+1,i===0)).join("") + `</tbody></table></div>`;
+    <div class="scroll"><table><thead><tr><th>#</th><th class="iz">Fondo</th><th class="iz">Tipo</th><th class="iz">Moneda</th>${C.map(([k,n])=>`<th class="${k===rkPer?"sel":""}">${n}${k===rkPer?" ↓":""}</th>`).join("")}<th>Patrimonio</th><th>Susc. netas</th><th>Honorarios</th><th>Rescate</th><th class="iz" title="Benchmark declarado en la CAFCI y diferencia contra su rendimiento en el período">Benchmark</th></tr></thead><tbody>` +
+    top.map((f,i)=>bloque(f,i+1)).join("") + cola.map((f,i)=>bloque(f,L.length-cola.length+i+1,i===0)).join("") +
+    (mon==="ARS" ? (()=>{ const R=refsDe(REFS_ARS); return R.length ? `<tr class="ref-sep"><td></td><td colspan="12">Referencias de mercado</td></tr>` +
+      R.map(r=>`<tr class="ref"><td></td><td class="iz"><b>${r.nombre}</b></td><td></td><td></td>${C.map(([k])=>`<td class="${k===rkPer?"sel":""}">${pct(r.per[k])}</td>`).join("")}<td></td><td></td><td></td><td></td><td></td></tr>`).join("") : ""; })() : "") +
+    `</tbody></table></div>`;
 }
 $("#rk-per").onclick = e => { const b=e.target.closest(".chip"); if(!b) return; document.querySelectorAll("#rk-per .chip").forEach(c=>c.classList.toggle("on",c===b)); rkPer=b.dataset.p; ranking(); };
-["#rk-tipo","#rk-mon","#rk-min"].forEach(s=>$(s).onchange=ranking);
+["#rk-tipo","#rk-mon","#rk-min","#rk-bench"].forEach(s=>$(s).onchange=ranking);
 $("#rk").onclick = e => desplegar(e, "#rk");
 
 // ---------------- buscador
 let bqOrd={k:"pn_pesos",d:-1}, bqPag=0; const POR=50;
-const COLS=[["nombre","Fondo","iz"],["tipo","Tipo","iz"],["moneda","Moneda","iz"],["var_d","Día"],["var_m","Mes"],["var_a","Año"],["var_12","12 meses"],["pn_pesos","Patrimonio"],["flujo","Susc. netas"],["honorarios","Honorarios"],["plazo","Rescate"]];
+const COLS=[["nombre","Fondo","iz"],["tipo","Tipo","iz"],["moneda","Moneda","iz"],["var_d","Día"],["var_m","Mes"],["var_a","Año"],["var_12","12 meses"],["pn_pesos","Patrimonio"],["flujo","Susc. netas"],["honorarios","Honorarios"],["plazo","Rescate"],["_bench","Benchmark (vs mes)","iz"]];
 function buscador(){
   const q=$("#bq").value.trim().toLowerCase(), t=$("#bq-tipo").value, m=$("#bq-mon").value, g=$("#bq-ger").value;
   const porFondo=vista("bq-v")==="fondo";
-  const base=F.filter(f=>(!q||(f.nombre+" "+f.gerente).toLowerCase().includes(q))&&(!t||f.tipo===t)&&(!m||f.moneda===m)&&(!g||f.gerente===g));
+  const bn=$("#bq-bench").value;
+  const base=F.filter(f=>(!q||(f.nombre+" "+f.gerente).toLowerCase().includes(q))&&(!t||f.tipo===t)&&(!m||f.moneda===m)&&(!g||f.gerente===g)&&(!bn||benchNombre(f)===bn));
+  const R=refsDe(REFS_ARS);
+  $("#bq-refs").innerHTML = R.length ? `<span>Referencias en el mes:</span>` + R.map(r=>`<span>${r.nombre} <b class="${(r.per.var_m||0)>=0?"up":"down"}">${r.per.var_m!=null?(r.per.var_m>0?"+":"")+nf(r.per.var_m,2)+"%":"—"}</b></span>`).join("") : "";
   const L = porFondo ? consolidar(base) : base;
   const k=bqOrd.k, d=bqOrd.d;
+  if(k==="_bench") L.forEach(x=>x._bench=benchNombre(x));
   L.sort((a,b)=>{ const x=a[k], y=b[k]; if(x==null&&y==null) return 0; if(x==null) return 1; if(y==null) return -1; return (typeof x==="string"? x.localeCompare(y) : x-y)*d; });
   const pags=Math.max(1,Math.ceil(L.length/POR)); bqPag=Math.min(bqPag,pags-1);
   $("#bq-n").textContent = porFondo ? `${nf(L.length)} fondos · ${nf(base.length)} clases` : `${nf(L.length)} clases`;
@@ -453,17 +491,18 @@ function buscador(){
       const fila=(x,det)=>`<tr class="${det?"det":abre?"grupo":""}" ${!det&&abre?`data-g="${i}"`:""} ${det?`data-d="${i}" hidden`:""}>
         <td class="iz">${det?`<span style="padding-left:18px">Clase ${esc(x.clase||"única")}</span>`:`${abre?'<span class="flecha">▸</span> ':""}${nomCl(x)}<span class="sub2">${esc(x.gerente)}</span>`}</td>
         <td class="iz chico">${det?"":x.tipo}</td><td class="iz">${det?"":monTag(x.moneda)}</td><td>${pct(x.var_d)}</td><td>${pct(x.var_m)}</td><td>${pct(x.var_a)}</td><td>${pct(x.var_12)}</td>
-        <td>${plata(x.pn,x.moneda)}</td><td class="${(x.flujo||0)>=0?"up":"down"}">${x.flujo?milM(x.flujo):"—"}</td><td>${det?(x.honorarios!=null?nf(x.honorarios,2)+"%":"—"):honTxt(x)}</td><td>${rescate(x.plazo)}</td></tr>`;
-      return fila(f,false) + (f.clases&&f.clases.length>1 ? f.clases.map(c=>fila(c,true)).join("") : "") + filaCartera(f,i,11);
+        <td>${plata(x.pn,x.moneda)}</td><td class="${(x.flujo||0)>=0?"up":"down"}">${x.flujo?milM(x.flujo):"—"}</td><td>${det?(x.honorarios!=null?nf(x.honorarios,2)+"%":"—"):honTxt(x)}</td><td>${rescate(x.plazo)}</td><td class="iz">${det?"":benchTxt(x,"var_m")}</td></tr>`;
+      return fila(f,false) + (f.clases&&f.clases.length>1 ? f.clases.map(c=>fila(c,true)).join("") : "") + filaCartera(f,i,12);
     }).join("") + `</tbody>`;
 }
 $("#bq-t").onclick = e => { const tr=e.target.closest("tr.grupo"); if(tr){ const ab=!tr.classList.contains("abierta"); tr.classList.toggle("abierta",ab); document.querySelectorAll(`#bq-t tr[data-d="${tr.dataset.g}"]`).forEach(d=>d.hidden=!ab); return; }
-  const th=e.target.closest("th.ord"); if(!th) return; const k=th.dataset.k; bqOrd = bqOrd.k===k ? {k, d:-bqOrd.d} : {k, d: ["nombre","tipo","moneda","plazo","honorarios"].includes(k)?1:-1}; buscador(); };
-["#bq","#bq-tipo","#bq-mon","#bq-ger"].forEach(s=>$(s).oninput=()=>{ bqPag=0; buscador(); });
+  const th=e.target.closest("th.ord"); if(!th) return; const k=th.dataset.k; bqOrd = bqOrd.k===k ? {k, d:-bqOrd.d} : {k, d: ["nombre","tipo","moneda","plazo","honorarios","_bench"].includes(k)?1:-1}; buscador(); };
+["#bq","#bq-tipo","#bq-mon","#bq-ger","#bq-bench"].forEach(s=>$(s).oninput=()=>{ bqPag=0; buscador(); });
 $("#bq-ant").onclick=()=>{ bqPag--; buscador(); }; $("#bq-sig").onclick=()=>{ bqPag++; buscador(); };
 
 async function todo(){
-  const [D, Hi, Ca] = await Promise.all([cargar("fondos"), cargar("historia"), cargar("carteras")]);
+  const [D, Hi, Ca, Bm] = await Promise.all([cargar("fondos"), cargar("historia"), cargar("carteras"), cargar("benchmarks")]);
+  if(Bm) BENCH=Bm;
   if(Ca){ CART=Ca;
     // las cauciones colocadoras se informan como "Merval" o "BYMA" según la gestora: es el mismo mercado, se unifican
     const canon = n => { const m=n.match(/^Cauci[oó]n Colocadora\s*(U\$S|U\$|USD|\$)/i); return m ? "Caución colocadora "+(/U/i.test(m[1])?"US$":"$") : n; };
@@ -478,6 +517,7 @@ async function todo(){
     $("#bq-tipo").innerHTML = `<option value="">Todos los tipos</option>`+tipos.map(t=>`<option>${t}</option>`).join("");
     $("#bq-ger").innerHTML = `<option value="">Todas las sociedades gerentes</option>`+[...new Set(F.map(f=>f.gerente))].sort().map(g=>`<option>${esc(g)}</option>`).join("");
   }
+  opcionesBench($("#rk-bench")); opcionesBench($("#bq-bench"));
   industria(); flujos(); moneyMarket(); ranking(); carteras(); buscador();
 }
 todo(); setInterval(todo, 30*60*1000);
