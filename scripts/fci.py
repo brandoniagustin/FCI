@@ -129,6 +129,112 @@ def procesar(contenido):
     return fechas, fondos
 
 
+# ---------- Foto diaria: un archivo por fecha con cada clase, más los totales por gestora y depositaria ----------
+def guardar_foto(meta, activos):
+    """data/historico/AAAA/AAAA-MM-DD.json.gz: patrimonio, cuotaparte y flujo de cada clase ese día.
+    Los nombres van en tablas aparte (fondos, gestoras, depositarias) y cada clase los referencia por número."""
+    import gzip
+    fecha = meta["fecha"]
+    tablas = {"fondos": [], "gerentes": [], "depositarias": [], "tipos": []}
+    idx = {k: {} for k in tablas}
+
+    def i(tabla, valor):
+        d = idx[tabla]
+        if valor not in d:
+            d[valor] = len(tablas[tabla])
+            tablas[tabla].append(valor)
+        return d[valor]
+
+    claves = ["id", "fondo", "clase", "tipo", "moneda", "gerente", "depositaria", "fecha", "vcp", "var_d",
+              "pn", "pn_pesos", "pn_ant_pesos", "flujo"]
+    filas = [[f["id"], i("fondos", f["fondo"]), f["clase"], i("tipos", f["tipo"]), f["moneda"], i("gerentes", f["gerente"]),
+              i("depositarias", f["depositaria"]), f["fecha"], f["vcp"], f["var_d"], f["pn"], f["pn_pesos"], f["pn_ant_pesos"], f["flujo"]]
+             for f in activos]
+    doc = {**meta, "nota": "fondos, tipos, gerentes y depositarias son índices a las tablas", "claves": claves, **tablas, "filas": filas}
+    carpeta = os.path.join(DATA, "historico", fecha[:4])
+    os.makedirs(carpeta, exist_ok=True)
+    with gzip.open(os.path.join(carpeta, f"{fecha}.json.gz"), "wt", encoding="utf-8", compresslevel=9) as fh:
+        json.dump(doc, fh, ensure_ascii=False, separators=(",", ":"))
+    # agregados por gestora y depositaria: chico y sin comprimir, para poder graficar la evolución
+    ag = {"gerentes": {}, "depositarias": {}}
+    for f in activos:
+        for campo, dest in (("gerente", "gerentes"), ("depositaria", "depositarias")):
+            e = ag[dest].setdefault(f[campo] or "Sin informar", [0, 0, 0])
+            e[0] += f["pn_pesos"]
+            e[1] += f["flujo"] or 0
+            e[2] += 1
+    agr = leer("historico/agregados.json", {"claves": ["pn_pesos", "flujo", "clases"], "puntos": []})
+    punto = {"fecha": fecha, **{k: {n: [round(x) for x in v] for n, v in d.items()} for k, d in ag.items()}}
+    agr["puntos"] = sorted([q for q in agr["puntos"] if q["fecha"] != fecha] + [punto], key=lambda q: q["fecha"])
+    agr["actualizado"] = meta["actualizado"]
+    guardar("historico/agregados.json", agr)
+    print(f"Foto {fecha}: {len(filas)} clases guardadas")
+
+
+def guardar_carteras_del_mes():
+    """Una copia de las carteras por mes (data/historico/carteras/AAAA-MM.json.gz). Se guarda en la última corrida
+    de cada mes que las tenga: el archivo del mes se pisa hasta que el mes termina."""
+    import gzip
+    c = leer("carteras.json", None)
+    if not c or not c.get("fondos"):
+        return
+    mes = ahora().strftime("%Y-%m")
+    carpeta = os.path.join(DATA, "historico", "carteras")
+    os.makedirs(carpeta, exist_ok=True)
+    with gzip.open(os.path.join(carpeta, f"{mes}.json.gz"), "wt", encoding="utf-8", compresslevel=9) as fh:
+        json.dump(c, fh, ensure_ascii=False, separators=(",", ":"))
+    print(f"Carteras del mes {mes}: {len(c['fondos'])} fondos")
+
+
+CNV_LISTA = "https://www.cnv.gov.ar/SitioWeb/FondosComunesInversion/CuotaPartes"
+
+
+def planilla_cnv():
+    """La CAFCI también presenta su planilla diaria en la CNV (AIF), y al día hábil siguiente sube una versión revisada
+    con los fondos que informaron tarde. Devuelve los bytes del xlsx más reciente publicado, o None."""
+    s = requests.Session()
+    s.headers.update(UA)
+
+    def get(url, **kw):
+        try:
+            return s.get(url, timeout=(15, 60), **kw)
+        except requests.exceptions.SSLError:
+            requests.packages.urllib3.disable_warnings()
+            return s.get(url, timeout=(15, 60), verify=False, **kw)
+
+    html = get(CNV_LISTA).text
+    m = re.search(r'href="(https://aif2\.cnv\.gov\.ar/Presentations/publicview/[0-9A-Fa-f-]{36})"', html)
+    if not m:
+        return None
+    pres = get(m.group(1)).text
+    g = re.search(r'guid\\?"\s*:\s*\\?"([0-9a-fA-F-]{36})', pres)
+    if not g:
+        return None
+    guid = g.group(1)
+    k = get(f"https://aif2.cnv.gov.ar/api/ValetKeyProvider/GetPublicValetKey/{guid}?operation=DownloadBlob").json()
+    try:
+        r = s.post(f"https://blob.cnv.gov.ar/BlobWebService.svc/DownloadBlob/{guid}", data={"ValetKey": k["valetKeyData"]}, timeout=(15, 120))
+    except requests.exceptions.SSLError:
+        r = s.post(f"https://blob.cnv.gov.ar/BlobWebService.svc/DownloadBlob/{guid}", data={"ValetKey": k["valetKeyData"]}, timeout=(15, 120), verify=False)
+    return r.content if r.ok and r.content[:2] == b"PK" else None
+
+
+def fecha_de(fondos):
+    cuenta = {}
+    for f in fondos:
+        cuenta[f["fecha"]] = cuenta.get(f["fecha"], 0) + 1
+    return max(cuenta, key=cuenta.get)
+
+
+def combinar(a, b):
+    """Une dos planillas del mismo día clase por clase: queda la fila con el dato más nuevo (ante empate, la de b)."""
+    m = {f["id"]: f for f in a}
+    for f in b:
+        if f["id"] not in m or f["fecha"] >= m[f["id"]]["fecha"]:
+            m[f["id"]] = f
+    return list(m.values())
+
+
 def main():
     r = requests.get(URL, params={"d": int(datetime.now().timestamp() * 1000)}, headers=UA, timeout=(15, 120))
     r.raise_for_status()
@@ -137,11 +243,35 @@ def main():
     fechas, fondos = procesar(r.content)
     if not fondos:
         raise SystemExit("La planilla vino sin fondos")
-    # fecha de los datos: la más repetida (algunos fondos informan con atraso)
-    cuenta = {}
-    for f in fondos:
-        cuenta[f["fecha"]] = cuenta.get(f["fecha"], 0) + 1
-    fecha = max(cuenta, key=cuenta.get)
+    fecha = fecha_de(fondos)
+    # planilla revisada de la CNV: completa los fondos que en la de la CAFCI todavía figuran con el día anterior
+    try:
+        x = planilla_cnv()
+        if x:
+            fechas_c, fondos_c = procesar(x)
+            fecha_c = fecha_de(fondos_c) if fondos_c else None
+            atrasadas = sum(1 for f in fondos if f["pn"] > 0 and f["fecha"] < fecha)
+            if fecha_c == fecha:
+                fondos = combinar(fondos, fondos_c)
+                print(f"CNV {fecha_c}: combinada ({atrasadas} clases atrasadas en la CAFCI → "
+                      f"{sum(1 for f in fondos if f['pn'] > 0 and f['fecha'] < fecha)})")
+            elif fecha_c and fecha_c < fecha:
+                registrar_dia(fechas_c, fondos_c, actual=False)
+                print(f"CNV {fecha_c}: día anterior revisado")
+            elif fecha_c and fecha_c > fecha:
+                fechas, fondos, fecha = fechas_c, fondos_c, fecha_c
+                print(f"CNV {fecha_c}: más nueva que la CAFCI, se usa esa")
+        else:
+            print("CNV: sin planilla")
+    except Exception as e:
+        print(f"CNV: {e}")
+    registrar_dia(fechas, fondos, actual=True)
+
+
+def registrar_dia(fechas, fondos, actual=True):
+    """actual=True: escribe fondos.json, la foto y el punto del historial. actual=False (revisión de un día anterior):
+    solo la foto y el punto del historial de esa fecha."""
+    fecha = fecha_de(fondos)
     ant = fecha_corta(fechas.get("anterior"))
     mes = fecha_corta(fechas.get("mes"))
     meta = {"fecha": fecha, "anterior": ant.isoformat() if ant else None, "mes": mes.isoformat() if mes else None,
@@ -152,11 +282,16 @@ def main():
     activos = [f for f in fondos if f["pn"] > 0]
     claves = list(activos[0].keys())
     filas = [[f[k] for k in claves] for f in activos]
-    previo = leer("fondos.json", {})
-    if previo.get("fecha") == fecha and previo.get("filas") == json.loads(json.dumps(filas)):
-        print(f"FCI {fecha}: la planilla no cambió")
-        return
-    guardar("fondos.json", {**meta, "claves": claves, "filas": filas})
+    try:
+        guardar_foto(meta, activos)
+    except Exception as e:
+        print(f"Foto diaria: {e}")
+    if actual:
+        previo = leer("fondos.json", {})
+        if previo.get("fecha") == fecha and previo.get("filas") == json.loads(json.dumps(filas)):
+            print(f"FCI {fecha}: la planilla no cambió")
+            return
+        guardar("fondos.json", {**meta, "claves": claves, "filas": filas})
     # historia.json: un punto por fecha de datos
     al_dia = fondos        # todos: los que informan con atraso entran con su último patrimonio
     por_tipo = {}
@@ -174,13 +309,38 @@ def main():
     pm = {}
     for f in al_dia:
         pm[f["moneda"]] = pm.get(f["moneda"], 0) + f["pn_pesos"]
+    # suscripciones y rescates por tipo de fondo y moneda, en pesos y en la moneda del fondo.
+    # Cada clase se convierte con su propio tipo de cambio (el que informa en la planilla de la CAFCI: patrimonio en pesos / patrimonio).
+    tcs = {}
+    for f in al_dia:
+        if f["moneda"] != "ARS" and f["pn"] > 0:
+            tcs.setdefault(f["moneda"], []).append(f["pn_pesos"] / f["pn"])
+    tc_med = {m: sorted(v)[len(v) // 2] for m, v in tcs.items()}
+    flujo_tm, tc_uso = {}, {}
+    for f in al_dia:
+        m = f["moneda"]
+        fx = 1 if m == "ARS" else (f["pn_pesos"] / f["pn"] if f["pn"] > 0 else tc_med.get(m, 1))
+        v = f["flujo"] or 0
+        e = flujo_tm.setdefault(f["tipo"], {}).setdefault(m, {"entradas": 0, "salidas": 0, "flujo": 0, "entradas_mon": 0, "salidas_mon": 0, "flujo_mon": 0})
+        lado = "entradas" if v > 0 else "salidas"
+        e[lado] += v
+        e[lado + "_mon"] += v / fx
+        e["flujo"] += v
+        e["flujo_mon"] += v / fx
+        if m != "ARS" and f["pn"] > 0:
+            k = f"{fx:.2f}"
+            u = tc_uso.setdefault(m, {}).setdefault(k, {"pn": 0, "clases": 0})
+            u["pn"] += f["pn"]
+            u["clases"] += 1
+    flujo_tm = {t: {m: {k: round(v) for k, v in e.items()} for m, e in d.items()} for t, d in flujo_tm.items()}
+    tc_uso = {m: {k: {"pn": round(u["pn"]), "clases": u["clases"]} for k, u in d.items()} for m, d in tc_uso.items()}
     punto = {"fecha": fecha, "anterior": meta["anterior"],
              "total": sum(t["pn"] for t in por_tipo.values()), "total_ant": sum(t["pn_ant"] for t in por_tipo.values()),
              "flujo": sum(t["flujo"] for t in por_tipo.values()),
              "entradas": round(sum(t["entradas"] for t in por_tipo.values())),
              "salidas": round(sum(t["salidas"] for t in por_tipo.values())),
              "por_tipo": {k: {kk: round(vv) for kk, vv in v.items()} for k, v in por_tipo.items()},
-             "por_moneda": {k: round(v) for k, v in pm.items()}}
+             "por_moneda": {k: round(v) for k, v in pm.items()}, "flujo_tm": flujo_tm, "tc_uso": tc_uso}
     punto["total"], punto["total_ant"], punto["flujo"] = round(punto["total"]), round(punto["total_ant"]), round(punto["flujo"])
     hist = leer("historia.json", {"puntos": []})
     hist["puntos"] = sorted([p for p in hist["puntos"] if p["fecha"] != fecha] + [punto], key=lambda p: p["fecha"])[-800:]
@@ -701,3 +861,7 @@ if __name__ == "__main__":
         actualizar_carteras()
     except Exception as e:
         print(f"Carteras: {e}")
+    try:
+        guardar_carteras_del_mes()
+    except Exception as e:
+        print(f"Carteras del mes: {e}")
