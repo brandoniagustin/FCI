@@ -4,6 +4,8 @@ FCI: planilla diaria de la CAFCI (Cámara Argentina de Fondos Comunes de Inversi
 Baja la planilla (xlsx) y genera:
 - data/fondos.json   todas las clases con patrimonio: rendimientos, patrimonio, suscripciones netas, etc.
 - data/carteras.json composición de cartera de cada fondo (ficha de la CAFCI), clasificada por tipo de activo.
+- data/benchmarks.json rendimiento de referencias de mercado (CER, Badlar, TAMAR, plazo fijo, dólares, Merval) en los
+                     mismos períodos que la planilla, y el benchmark que declara cada fondo.
 - data/historia.json patrimonio total de la industria por tipo de fondo, un punto por día de datos, con los
                      flujos del día: suscripciones netas (cuotapartes de hoy menos las de ayer, a valor de cuotaparte),
                      separadas en clases con ingresos y clases con rescates, y el efecto rendimiento.
@@ -281,6 +283,25 @@ def ticker(nombre, cat):
         return ("AO" if m.group(2) in ("27", "28") else "AL") + m.group(2)
     return None
 
+def canonico(nombre):
+    """Unifica nombres que son el mismo activo: las cauciones colocadoras se informan 'Merval' o 'BYMA' (es el mismo mercado)."""
+    m = re.match(r"Cauci[oó]n Colocadora\s*(U\$S|U\$|USD|\$)", nombre, re.I)
+    if m:
+        return "Caución colocadora " + ("US$" if "U" in m.group(1).upper() else "$")
+    return nombre
+
+
+def unificar(items):
+    """Suma en una sola línea los activos que quedaron con el mismo nombre."""
+    out = {}
+    for n, p, c, t in items:
+        if n in out:
+            out[n][1] = round(out[n][1] + p, 2)
+        else:
+            out[n] = [n, p, c, t]
+    resto = [i for i in out.values() if i[2] == "Resto y otros"]
+    return sorted([i for i in out.values() if i[2] != "Resto y otros"], key=lambda i: -i[1]) + resto
+
 def categoria(nombre):
     for c, rx in REGLAS:
         if rx.search(nombre):
@@ -338,7 +359,7 @@ def actualizar_carteras():
         time.sleep(PAUSA)
     # categoría y ticker se recalculan siempre (así los cambios de reglas alcanzan a lo ya bajado)
     for v in doc["fondos"].values():
-        v["items"] = [[n, p, categoria(n), ticker(n, categoria(n))] for n, p, *_ in v["items"]]
+        v["items"] = unificar([[canonico(n), p, categoria(n), ticker(n, categoria(n))] for n, p, *_ in v["items"]])
     # se descartan fondos que ya no tienen clases con patrimonio
     doc["fondos"] = {k2: v for k2, v in doc["fondos"].items() if int(k2) in set(objetivo)}
     doc["actualizado"] = ahora().isoformat(timespec="seconds")
@@ -347,8 +368,135 @@ def actualizar_carteras():
     print(f"Carteras: {hechos} fichas leídas en esta vuelta, {con} de {len(objetivo)} fondos con cartera, faltan {max(0, len(pend) - hechos)}")
 
 
+
+# ------------------------------------------------------------------ benchmarks (referencias de mercado)
+BCRA = "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/{id}?desde={desde}&hasta={hasta}&limit=3000"
+PAGINAS = "https://brandoniagustin.github.io"
+REFERENCIAS = [  # id, nombre, fuente, serie, tipo (indice: variación del valor; tasa: TNA capitalizada a diario)
+    ("cer", "Inflación (CER)", "bcra", 30, "indice"),
+    ("badlar", "Badlar bancos privados", "bcra", 7, "tasa"),
+    ("tamar", "TAMAR bancos privados", "bcra", 44, "tasa"),
+    ("pf30", "Plazo fijo 30 días", "bcra", 12, "tasa"),
+    ("a3500", "Dólar oficial (A3500)", "pag", "a3500", "indice"),
+    ("mep", "Dólar MEP", "pag", "mep", "indice"),
+    ("ccl", "Dólar CCL", "pag", "ccl", "indice"),
+    ("merval", "Merval", "pag", "merval", "indice"),
+    ("rofex20", "Rofex 20", "pag", "rofex20", "indice"),
+]
+# benchmark declarado en la CAFCI -> referencia propia (los que no se pueden replicar quedan sin comparación)
+BENCH_REF = {"Badlar": "badlar", "S&P Merval": "merval", "S&P Mar": "merval", "Merval 25": "merval", "S&P Mer 25": "merval",
+             "A3500": "a3500", "Rofex 20": "rofex20"}
+
+
+def _get_json(url):
+    try:
+        r = requests.get(url, headers=UA, timeout=(10, 60))
+    except requests.exceptions.SSLError:
+        requests.packages.urllib3.disable_warnings()
+        r = requests.get(url, headers=UA, timeout=(10, 60), verify=False)
+    r.raise_for_status()
+    return r
+
+
+def serie_pag(nombre):
+    """Series de las otras páginas del sitio: [(fecha iso, valor)]"""
+    if nombre == "a3500":
+        return [(x["fecha"], x["a3500"]) for x in _get_json(f"{PAGINAS}/Spot-Futuros/data/a3500_diario.json").json() if x.get("a3500")]
+    if nombre in ("mep", "ccl"):
+        out = []
+        for x in _get_json(f"{PAGINAS}/dolar-mep-ccl/data/series.json").json():
+            d = x.get("al30d" if nombre == "mep" else "al30c")
+            if x.get("al30") and d:
+                out.append((x["fecha"], x["al30"] / d))
+        return out
+    txt = _get_json(f"{PAGINAS}/Merval-Rofex20/indices/data/{nombre}_historico.csv").text.strip().splitlines()
+    out = []
+    for linea in txt[1:]:
+        c = linea.split(",")
+        try:
+            out.append((c[0], float(c[4])))
+        except (IndexError, ValueError):
+            pass
+    return out
+
+
+def valor_al(serie, f):
+    """Último valor con fecha <= f (serie ordenada)."""
+    v = None
+    for d, x in serie:
+        if d <= f:
+            v = x
+        else:
+            break
+    return v
+
+
+def rend_indice(serie, base, fin):
+    a, b = valor_al(serie, base), valor_al(serie, fin)
+    return round((b / a - 1) * 100, 4) if a and b else None
+
+
+def rend_tasa(serie, base, fin):
+    """Capitaliza a diario la TNA vigente cada día corrido entre base (excluida) y fin."""
+    if not serie or serie[0][0] > base:
+        return None
+    d0, d1 = date.fromisoformat(base), date.fromisoformat(fin)
+    acum, d = 1.0, d0
+    while d < d1:
+        tna = valor_al(serie, d.isoformat())
+        if tna is None:
+            return None
+        acum *= 1 + tna / 100 / 365
+        d += timedelta(days=1)
+    return round((acum - 1) * 100, 4)
+
+
+def actualizar_benchmarks():
+    meta = leer("fondos.json", {})
+    if not meta.get("fecha"):
+        return
+    fin = meta["fecha"]
+    bases = {"var_d": meta.get("anterior"), "var_m": meta.get("mes"), "var_a": meta.get("anio"), "var_12": meta.get("doce")}
+    desde = (min(b for b in bases.values() if b) if any(bases.values()) else fin)
+    desde = (date.fromisoformat(desde) - timedelta(days=15)).isoformat()
+    refs = []
+    for rid, nombre, fuente, serie_id, tipo in REFERENCIAS:
+        try:
+            if fuente == "bcra":
+                det = _get_json(BCRA.format(id=serie_id, desde=desde, hasta=fin)).json()["results"][0]["detalle"]
+                serie = sorted((x["fecha"], x["valor"]) for x in det)
+            else:
+                serie = sorted(serie_pag(serie_id))
+        except Exception as e:
+            print(f"Benchmark {rid}: {e}")
+            continue
+        fn = rend_indice if tipo == "indice" else rend_tasa
+        per = {k: (fn(serie, b, fin) if b else None) for k, b in bases.items()}
+        refs.append({"id": rid, "nombre": nombre, "tipo": tipo, "per": per,
+                     "ultimo": serie[-1] if serie else None})
+    # benchmark que declara cada fondo en la CAFCI
+    bench = {}
+    try:
+        cat = _get_json(EST + "/consulta-de-fondos.json").json()
+        for f in cat.get("fondos", []):
+            b = (f.get("benchmark") or {}).get("nombre")
+            if b and b not in ("No Registrado",):
+                bench[str(f["id"])] = b
+    except Exception as e:
+        print(f"Benchmarks declarados: {e}")
+    doc = {"fecha": fin, "bases": bases, "referencias": refs, "bench_fondo": bench, "bench_ref": BENCH_REF,
+           "actualizado": ahora().isoformat(timespec="seconds")}
+    previo = leer("benchmarks.json", {})
+    if {k: v for k, v in previo.items() if k != "actualizado"} != json.loads(json.dumps({k: v for k, v in doc.items() if k != "actualizado"})):
+        guardar("benchmarks.json", doc)
+    print(f"Benchmarks: {len(refs)} referencias, {len(bench)} fondos con benchmark declarado")
+
 if __name__ == "__main__":
     main()
+    try:
+        actualizar_benchmarks()
+    except Exception as e:
+        print(f"Benchmarks: {e}")
     try:
         actualizar_carteras()
     except Exception as e:
