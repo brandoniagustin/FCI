@@ -270,8 +270,10 @@ def ticker(nombre, cat):
     if cat in ("Plazo fijo", "Cuentas a la vista", "Cauciones", "Cheques y pagarés", "Resto y otros", "Otros FCI", "Fideicomisos financieros"):
         return None
     if cat == "Obligaciones negociables":
-        on = re.findall(r"\b[A-Z0-9]{4}[OD]\b", n)   # tickers de ON: TLCDO, BYY2O, ZPC4O…
-        return on[-1] if on else None
+        conocidos = {c["s"][:4] for c in _catalogo_on()}
+        on = [t for t in re.findall(r"\b[A-Z0-9]{4}[OPDL]\b", n)   # tickers de ON en el nombre: TLCDO, BYY2O, ZPC4O…
+              if not conocidos or t[:4] in conocidos or any(ch.isdigit() for ch in t)]
+        return on[-1] if on else ticker_on(n)
     tks = TK.findall(n)                 # el ticker suele venir al final del nombre: TZXM7, S29E7, AE38, TLCDO…
     if tks:
         return tks[-1]
@@ -282,6 +284,173 @@ def ticker(nombre, cat):
     if m:
         return ("AO" if m.group(2) in ("27", "28") else "AL") + m.group(2)
     return None
+
+# ---------- Tickers de ON a partir del nombre (emisor + clase), con el catálogo de BYMA ----------
+BYMA = "https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/"
+ROMANOS = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100}
+SOBRA = {"on", "pyme", "pymes", "gar", "garantizada", "garantizadas", "bi", "sa", "s", "a", "y", "de", "del", "la", "el",
+         "saic", "saci", "sau", "srl", "sca", "cia", "ltda", "sociedad", "anonima", "sucursal", "arg", "argentina", "the", "co"}
+ALIAS_EMISOR = {"frances": "bbva", "rio": "santander", "luz": "energia electrica", "pae": "pan american", "tgs": "transportadora gas sur",
+                "cgc": "compania general combustibles", "icbc": "industrial commercial bank china", "gemsa": "generacion mediterranea",
+                "ctr": "central termica roca", "pcr": "petroquimica comodoro rivadavia", "oldelval": "oleoductos valle", "nbd": "nuevo banco",
+                "bco": "banco", "tarj": "tarjeta", "transp": "transportadora", "prov": "provincia", "cia": "compania", "fciera": "financiera",
+                "financ": "financiera", "finac": "financiera", "comp": "compania", "gas": "", "oil": "", "regs": "", "reg": "", "cdad": "ciudad"}
+GENERICOS = {"banco", "compania", "financiera", "tarjeta", "transportadora", "empresa", "grupo", "nuevo", "energia", "provincia",
+             "industrial", "argentino", "argentina", "central", "generacion", "petrolera", "nacional", "servicios", "inversiones"}
+
+
+def romano(t):
+    if t.isdigit():
+        return int(t)
+    if len(t) == 1 and t in "ABDEFGH":     # clases con letra (Clase G, Clase H)
+        return t
+    t = t.upper()
+    if t.isdigit():
+        return int(t)
+    if not t or any(c not in ROMANOS for c in t):
+        return None
+    tot = 0
+    for i, c in enumerate(t):
+        v = ROMANOS[c]
+        tot += -v if i + 1 < len(t) and ROMANOS[t[i + 1]] > v else v
+    return tot
+
+
+def _sin_tildes(t):
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", t) if unicodedata.category(c) != "Mn").lower()
+
+
+def _tokens(t):
+    return [w for w in re.findall(r"[a-z0-9]+", _sin_tildes(t).replace("&", " ")) if w not in SOBRA and not w.isdigit() and len(w) >= 2]
+
+
+def _numeros(texto):
+    """Clase y serie: 'C4', 'Cl 47', 'Clase XIX', 'S 31', 'Serie I Clase B', 'S30 C46'."""
+    t = " " + texto + " "
+    cl = re.search(r"\b(?i:C|Cl|Clase|Clas)\.?\s*([0-9]+|[IVXLC]+|[A-H])\b", t)
+    se = re.search(r"\b(?i:S|Ser|Serie)\.?\s*([0-9]+|[IVXLC]+)\b", t)
+    return (romano(cl.group(1)) if cl else None), (romano(se.group(1)) if se else None)
+
+
+_CAT_ON = None
+
+
+def _catalogo_on():
+    global _CAT_ON
+    if _CAT_ON is None:
+        _CAT_ON = []
+        for base, x in leer("ons_byma.json", {}).get("especies", {}).items():
+            if not x.get("e"):
+                continue
+            cl, se = _numeros(x.get("d", ""))
+            _CAT_ON.append({"s": x["s"], "tok": set(_tokens(x["e"])), "cl": cl, "se": se, "anio": (x.get("v") or "")[:4]})
+    return _CAT_ON
+
+
+def ticker_on(nombre):
+    cat = _catalogo_on()
+    if not cat:
+        return None
+    texto = re.sub(r"^\s*ON\s+", "", nombre, flags=re.I)
+    m = re.search(r"\s(?i:C|Cl|Clase|S|Ser|Serie)\.?\s*([0-9]+|[IVXLC]+|[A-H])\b", " " + texto)
+    emisor = (" " + texto)[:m.start()] if m else re.sub(r"\b(19|20)\d{2}\b.*", "", texto)
+    toks = []
+    for w in _tokens(emisor):
+        a = ALIAS_EMISOR.get(w, w)
+        toks += a.split()
+    toks = list(dict.fromkeys(toks))
+    clave = [w for w in toks if w not in GENERICOS]
+    if not toks:
+        return None
+    cl, se = _numeros(texto)
+    anio = re.search(r"\b(20\d{2})\b", texto)
+
+    if not clave:
+        return None
+
+    def coincide(w, et):
+        return any(e.startswith(w) or (len(e) >= 6 and w.startswith(e)) for e in et)
+
+    mejores, mejor = [], 0
+    for c in cat:
+        if not coincide(clave[0], c["tok"]):         # la primera palabra distintiva (la marca) tiene que coincidir sí o sí
+            continue
+        if cl is not None or se is not None:
+            n = cl if cl is not None else se
+            if not (n == c["cl"] or (c["cl"] is None and n == c["se"])):
+                continue
+            if cl is not None and se is not None and c["se"] is not None and c["cl"] is not None and se != c["se"]:
+                continue
+        elif anio:
+            if c["anio"] != anio.group(1):
+                continue
+        else:
+            continue
+        sc = sum(coincide(w, c["tok"]) for w in clave) / len(clave) + 0.2 * sum(coincide(w, c["tok"]) for w in toks if w in GENERICOS) \
+            - 0.01 * len(c["tok"] - set(toks))
+        if sc > mejor + 1e-9:
+            mejores, mejor = [c["s"]], sc
+        elif abs(sc - mejor) < 1e-9:
+            mejores.append(c["s"])
+    if mejor < 0.5 or not mejores:
+        return None
+    if cl is None and se is None and len({t[:3] for t in mejores}) > 1 and len(set(mejores)) > 1:
+        return None                                    # por año solo, si hay más de una ON del emisor, no se adivina
+    pref = {"O": 0, "P": 1, "L": 2, "D": 3, "C": 4}
+    return sorted(set(mejores), key=lambda t: (pref.get(t[-1], 5), len(t), t))[0]
+
+
+def actualizar_catalogo_on(presupuesto=240):
+    """Catálogo de ON de BYMA (emisor, clase, vencimiento por ticker). Se completa de a poco: las especies ya vistas no se vuelven a pedir."""
+    import time
+    t0 = time.time()
+    doc = leer("ons_byma.json", {"especies": {}})
+    esp = doc.setdefault("especies", {})
+    h = {**UA, "Content-Type": "application/json", "Origin": "https://open.bymadata.com.ar"}
+
+    def post(ruta, cuerpo):
+        try:
+            return requests.post(BYMA + ruta, json=cuerpo, headers=h, timeout=(10, 40))
+        except requests.exceptions.SSLError:
+            requests.packages.urllib3.disable_warnings()
+            return requests.post(BYMA + ruta, json=cuerpo, headers=h, timeout=(10, 40), verify=False)
+
+    j = post("negociable-obligations", {"excludeZeroPxAndQty": False, "T1": True, "T0": False}).json()
+    lista = j if isinstance(j, list) else j.get("data", [])
+    bases = {}
+    for x in lista:
+        sym = x["symbol"].split(".")[0]
+        bases.setdefault(sym[:4], set()).add(sym)
+    orden = {"O": 0, "P": 1, "L": 2, "D": 3, "C": 4}
+    hoy = date.today().isoformat()
+    limite = (date.today() - timedelta(days=7)).isoformat()
+    nuevos = 0
+    for b, syms in bases.items():
+        if time.time() - t0 > presupuesto:
+            break
+        previo = esp.get(b)
+        if previo and (previo.get("e") or previo.get("visto", "") > limite):   # sin ficha: se reintenta a la semana
+            continue
+        prueba = sorted(syms, key=lambda s: (orden.get(s[-1], 5), s))[:4]
+        reg = {"s": prueba[0], "e": "", "visto": hoy}
+        for sym in prueba:
+            r = post("bnown/fichatecnica/especies/general", {"symbol": sym})
+            if r.status_code != 200:
+                time.sleep(5)
+                continue
+            d = (r.json().get("data") or [{}])[0]
+            if d.get("emisor"):
+                reg = {"s": prueba[0], "e": d["emisor"].replace("\xa0", " "), "d": d.get("denominacion", ""),
+                       "v": (d.get("fechaVencimiento") or "")[:10], "m": d.get("moneda", ""), "t": d.get("tipoEspecie", "")}
+                break
+            time.sleep(0.3)
+        esp[b] = reg
+        nuevos += 1
+    doc["actualizado"] = ahora().isoformat(timespec="seconds")
+    guardar("ons_byma.json", doc)
+    print(f"Catálogo ON BYMA: {len(esp)} especies ({nuevos} nuevas)")
+
 
 BANCOS = [  # abreviaturas que usan las gestoras -> nombre del banco (gana la primera que coincide)
     ("Ciudad", r"C(iu)?dad|BCBA"), ("Córdoba", r"C[oó]rdoba|Prov\.? ?Co|Bancor"), ("Provincia", r"Prov|Bapro"),
@@ -524,6 +693,10 @@ if __name__ == "__main__":
         actualizar_benchmarks()
     except Exception as e:
         print(f"Benchmarks: {e}")
+    try:
+        actualizar_catalogo_on()
+    except Exception as e:
+        print(f"Catálogo ON: {e}")
     try:
         actualizar_carteras()
     except Exception as e:
