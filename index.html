@@ -40,6 +40,30 @@
   .ge-share .pista{width:90px;flex:none}
   #ge-t tbody tr.ge{cursor:pointer} #ge-t tbody tr.ge:hover td{background:#1c2330}
   #de-t td .sub2 a{color:var(--mut)}
+  .cp-sug{position:absolute;top:40px;left:0;z-index:30;background:var(--panel2);border:1px solid var(--line);border-radius:10px;min-width:420px;max-width:600px;box-shadow:0 10px 30px rgba(0,0,0,.45);overflow:hidden}
+  .cp-sug div{padding:8px 12px;cursor:pointer;font-size:13px;border-bottom:1px solid #212935} .cp-sug div:hover,.cp-sug div.on{background:#1c2330}
+  .cp-sel{display:flex;gap:8px;flex-wrap:wrap}
+  .cp-chip{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 10px;font-size:12.5px}
+  .cp-chip i{width:9px;height:9px;border-radius:50%} .cp-chip button{background:none;border:0;color:var(--mut);cursor:pointer;font-size:14px;padding:0 4px}
+  .cp-t{width:100%;border-collapse:collapse;margin-top:6px} .cp-t th,.cp-t td{padding:7px 10px;border-bottom:1px solid #212935;text-align:right;font-size:13px;vertical-align:top}
+  .cp-t th:first-child,.cp-t td:first-child{text-align:left;color:var(--mut);width:170px;font-weight:400}
+  .cp-t thead th{vertical-align:bottom;border-bottom:2px solid var(--line)} .cp-t thead th b{display:block;color:var(--txt);font-size:13.5px}
+  .cp-t tr.g td{color:var(--acc);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;padding-top:16px;border-bottom:1px solid var(--line)}
+  .cp-t td.mejor{font-weight:700;background:rgba(63,185,80,.08)}
+  .cp-mk{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+  .cp-vacio{padding:26px 6px;color:var(--mut);font-size:13.5px}
+  .cp-graf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+  .cp-graf .card2{background:var(--panel2);border-radius:10px;padding:10px 12px}
+  .cp-graf h4{margin:0 0 8px;font-size:12px;color:var(--mut);font-weight:500;text-transform:uppercase;letter-spacing:.04em}
+  .cp-bar{display:grid;grid-template-columns:1fr 64px;gap:6px;align-items:center;font-size:12px;margin:5px 0}
+  .cp-bar .pz{position:relative;height:12px;background:#212935;border-radius:3px} .cp-bar .pz i{position:absolute;top:0;bottom:0;border-radius:3px} .cp-bar .pz .cero{position:absolute;top:-2px;bottom:-2px;width:1px;background:#8b96a5}
+  .bq-cmp{background:none;border:1px solid var(--line);border-radius:6px;color:var(--mut);cursor:pointer;font-size:11px;padding:1px 5px;margin-left:6px}
+  .bq-cmp:hover{color:var(--txt);border-color:var(--acc)} .bq-cmp.on{color:var(--acc);border-color:var(--acc)}
+  @media (max-width:1000px){ .cp-graf{grid-template-columns:1fr} .cp-sug{min-width:280px} }
+  .aviso-atr{background:rgba(227,179,65,.08);border:1px solid rgba(227,179,65,.35);border-radius:10px;padding:9px 12px;font-size:12.5px;margin-bottom:12px;line-height:1.5}
+  .fl-mon{width:100%;border-collapse:collapse;font-size:12.5px} .fl-mon th,.fl-mon td{padding:6px 8px;border-bottom:1px solid #212935;text-align:right;vertical-align:top}
+  .fl-mon th{color:var(--mut);font-weight:500;font-size:11.5px} .fl-mon th.grp{text-align:center;color:var(--txt);border-bottom:1px solid var(--line)}
+  .fl-tm td.sepd,.fl-tm th.sepd{border-right:1px solid var(--line)} .fl-tm td[title]{cursor:help} .fl-mon .iz{text-align:left} .fl-mon tr.tot td{border-top:1px solid var(--line);border-bottom:0}
   .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
   .kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
   .kpi > span{display:block;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.6px}
@@ -113,7 +137,7 @@
   <div><h1>Fondos Comunes de Inversión</h1><span class="sub">fuente: página web de la CAFCI</span></div>
   <div class="hora">Datos al <b id="fecha">—</b><span id="fecha-sub" class="chico" style="display:block;text-align:right"></span></div>
 </header>
-<nav class="saltos"><a href="#industria">🏛️ Industria</a><a href="#flujos">💸 Flujos</a><a href="#gestoras">🏢 Gestoras</a><a href="#depositarias">🏦 Depositarias</a><a href="#ranking">🏆 Rankings</a><a href="#carteras">📊 Carteras</a><a href="#buscador">🔎 Buscador</a></nav>
+<nav class="saltos"><a href="#industria">🏛️ Industria</a><a href="#flujos">💸 Flujos</a><a href="#gestoras">🏢 Gestoras</a><a href="#depositarias">🏦 Depositarias</a><a href="#ranking">🏆 Rankings</a><a href="#carteras">📊 Carteras</a><a href="#buscador">🔎 Buscador</a><a href="#comparador">⚖️ Comparador</a></nav>
 
 <section class="bloque" id="industria">
   <h2 class="sec">🏛️ Patrimonio de la industria <small>en pesos; los fondos en dólares se pasan al tipo de cambio que informa la CAFCI</small><span class="al" id="al-industria"></span></h2>
@@ -128,6 +152,10 @@
 <section class="bloque" id="flujos">
   <h2 class="sec">💸 Flujos de la industria <small>suscripciones netas de rescates, estimadas con la variación diaria de cuotapartes</small><span class="al" id="al-flujos"></span></h2>
   <div class="card"><h3>Por tipo de fondo <span class="der mut chico">miles de millones de pesos</span></h3><div class="scroll"><table id="fl-tipos"></table></div></div>
+  <div class="card" style="margin-top:18px"><h3>Suscripciones y rescates por tipo y moneda <span class="der mut chico" id="fl-tm-pie"></span></h3><div class="scroll"><table class="fl-mon fl-tm" id="fl-tm"></table></div>
+    <div class="mut chico" style="margin-top:6px">Pesos en miles de millones; dólares en millones de US$ (incluye los fondos en dólares billete). Pasá el mouse por un monto en dólares para verlo en pesos.</div></div>
+  <div class="card" style="margin-top:18px"><h3>Tipo de cambio de los fondos en dólares <span class="der mut chico">el que usa cada fondo para informar su patrimonio en pesos a la CAFCI</span></h3><div class="scroll"><table class="fl-mon" id="fl-tc"></table></div>
+    <div class="mut chico" style="margin-top:6px">La CAFCI no aplica un tipo de cambio único: cada fondo informa su valor en pesos con el que elige. "Coincide con" compara cada valor (con un margen de 0,1%) contra el A3500, el MEP y el CCL del día de este sitio.</div></div>
   <div class="card" style="margin-top:18px"><h3>Suscripciones netas por día <span class="der mut chico" id="fl-hist-pie"></span></h3><div id="fl-hist"></div></div>
   <div class="nota" style="margin-top:12px">La CAFCI informa cuántas cuotapartes tiene cada clase al cierre de cada día. Si subieron, entró más plata de la que salió:
     <b>suscripción neta = (cuotapartes de hoy − cuotapartes de ayer) × valor de la cuotaparte</b>, pasado a pesos, ya descontados los rescates.
@@ -208,9 +236,23 @@
   </div>
 </section>
 
+<section class="bloque" id="comparador">
+  <h2 class="sec">⚖️ Comparador de FCI <small>hasta 4 clases lado a lado · también podés sumarlas desde el buscador con ⚖</small><span class="al" id="al-comparador"></span></h2>
+  <div class="card">
+    <div class="filtros" style="position:relative">
+      <input class="buscar" id="cp-q" placeholder="Agregar un fondo: nombre o gestora…" autocomplete="off" style="min-width:320px">
+      <div id="cp-sug" class="cp-sug" hidden></div>
+      <div id="cp-sel" class="cp-sel"></div>
+      <button class="chip" id="cp-limpiar" hidden>Limpiar</button>
+    </div>
+    <div id="cp-out"></div>
+  </div>
+</section>
+
+
 <footer>
   Fuente: página web de la Cámara Argentina de Fondos Comunes de Inversión (CAFCI, <a href="https://www.cafci.org.ar" target="_blank" rel="noopener">cafci.org.ar</a>), valores sujetos a revisión. Las suscripciones netas se estiman con la variación de cuotapartes del día.
-  La TNA de los money market se calcula con la variación de la cuotaparte del último día y del mes. Referencias: CER, Badlar, TAMAR y plazo fijo del BCRA (las tasas se capitalizan a diario);
+  Referencias: CER, Badlar, TAMAR y plazo fijo del BCRA (las tasas se capitalizan a diario);
   dólar oficial, MEP, CCL, Merval y Rofex 20 de las otras páginas de este sitio, medidos entre las mismas fechas que los datos de la CAFCI. Información pública, no constituye recomendación de inversión.
 </footer>
 
@@ -438,6 +480,21 @@ function industria(){
 const COLOR = {"Mercado de Dinero":"#3cc4c9","Renta Fija":"#5b9cf0","Renta Mixta":"#b07cf0","Renta Variable":"#e08a3c","Retorno Total":"#d6a84b",
   "PyMes":"#8fb339","Infraestructura":"#a0785a","Fondos Cerrados":"#6b7a8c","ASG":"#4fb38a","RG900":"#c97fb3"};
 const mm = v => (v<0?"−":v>0?"+":"") + nf(Math.abs(v)/1e9, Math.abs(v)>=1e11?0:1);
+// flujos por tipo y moneda: del historial (bot) o, si todavía no está, calculado con las clases del día
+function datosTM(p){
+  if(p.flujo_tm) return {tm:p.flujo_tm, tc:p.tc_uso||{}};
+  const tm={}, tc={}, med={};
+  ["USD","USD billete"].forEach(m=>{ const v=F.filter(f=>f.moneda===m&&f.pn>0).map(f=>f.pn_pesos/f.pn).sort((a,b)=>a-b); med[m]=v[Math.floor(v.length/2)]||1; });
+  F.forEach(f=>{ const m=f.moneda, fx=m==="ARS"?1:(f.pn>0?f.pn_pesos/f.pn:med[m]), v=f.flujo||0;
+    const e=((tm[f.tipo]=tm[f.tipo]||{})[m]=tm[f.tipo][m]||{entradas:0,salidas:0,flujo:0,entradas_mon:0,salidas_mon:0,flujo_mon:0});
+    const l=v>0?"entradas":"salidas"; e[l]+=v; e[l+"_mon"]+=v/fx; e.flujo+=v; e.flujo_mon+=v/fx;
+    if(m!=="ARS"&&f.pn>0){ const k=fx.toFixed(2); const u=((tc[m]=tc[m]||{})[k]=tc[m][k]||{pn:0,clases:0}); u.pn+=f.pn; u.clases++; } });
+  return {tm, tc};
+}
+const sumaTM = (lista) => lista.reduce((a,e)=>{ if(e) for(const k in a) a[k]+=e[k]||0; return a; }, {entradas:0,salidas:0,flujo:0,entradas_mon:0,salidas_mon:0,flujo_mon:0});
+const tcProm = (tc,m) => { const d=tc[m]||{}; let pn=0,pp=0; for(const k in d){ pn+=d[k].pn; pp+=d[k].pn*(+k); } return pn?pp/pn:null; };
+function tcRef(v){ const R=REFD(), L=[["a3500","Oficial (A3500 / mayorista)"],["mep","MEP"],["ccl","CCL"]];
+  for(const [id,n] of L){ const r=R[id]; const u=r&&r.ultimo?r.ultimo[1]:null; if(u&&Math.abs(v/u-1)<=0.001) return n; } return "Otro"; }
 function flujos(){
   const p = H.at(-1); if(!p) return;
   $("#fl-fecha").textContent = fd(p.fecha) + (p.anterior ? " vs " + fdc(p.anterior) : "");
@@ -448,7 +505,25 @@ function flujos(){
   const L = Object.entries(p.por_tipo).filter(([k,t])=>t.pn>0).map(([k,t])=>({k, v:t.flujo, pc:t.pn_ant?t.flujo/t.pn_ant*100:0})).sort((a,b)=>b.v-a.v);
   const mx = Math.max(...L.map(x=>Math.abs(x.v)))||1;
   const kpi=(n,v,c,sinSigno)=>`<div style="flex:1;background:var(--panel2);border-radius:10px;padding:8px 12px"><span class="mut" style="font-size:11.5px">${n}</span><b class="${c}" style="display:block;font-size:18px;margin-top:2px">${sinSigno?"":v<0?"−":"+"}$ ${mm(Math.abs(v)).replace("+","")} mil M</b></div>`;
-  $("#fl-puente").innerHTML = `<div style="display:flex;gap:10px;margin-bottom:14px">${kpi(p.flujo<0?"Rescates netos":"Suscripciones netas",p.flujo,p.flujo>=0?"up":"down",true)}${kpi("Rendimiento",rend,rend>=0?"up":"down")}${kpi("Variación del patrimonio",varT,varT>=0?"up":"down")}</div>
+  const {tm:TM, tc:TC} = datosTM(p);
+  const FM = {}; ["ARS","USD","USD billete"].forEach(m=>{ const L=Object.values(TM).map(d=>d[m]).filter(Boolean); if(L.length) FM[m]=sumaTM(L); });
+  const ORD=["ARS","USD","USD billete"], NOM={"ARS":"Fondos en pesos","USD":"Fondos en dólares","USD billete":"Fondos en dólares billete"};
+  const enMon=(v,m)=> m==="ARS" ? "$ "+nf(Math.abs(v)/1e9, Math.abs(v)<1e11?1:0)+" mil M" : "US$ "+nf(Math.abs(v)/1e6, Math.abs(v)<1e8?1:0)+" M";
+  const celda=(vm,vp,m,cls)=> !vm ? `<td class="mut">—</td>` : `<td class="${cls}">${enMon(vm,m)}${m!=="ARS"?`<span class="sub2">≈ ${netoTxt(vp)}</span>`:""}</td>`;
+  const FMt=Object.values(FM).reduce((a,e)=>({entradas:a.entradas+e.entradas,salidas:a.salidas+e.salidas,flujo:a.flujo+e.flujo}),{entradas:0,salidas:0,flujo:0});
+  const tablaMon = `<table class="fl-mon"><thead><tr><th class="iz">Moneda</th><th>Suscripciones</th><th>Rescates</th><th>Neto</th></tr></thead><tbody>` +
+    ORD.filter(m=>FM[m]).map(m=>{ const e=FM[m], n=e.flujo_mon;
+      const tp=tcProm(TC,m);
+      return `<tr><td class="iz">${monTag(m)} ${NOM[m]}${m!=="ARS"&&tp?`<span class="sub2">tipo de cambio CAFCI: $ ${nf(tp,2)} promedio</span>`:""}</td>${celda(e.entradas_mon,e.entradas,m,"up")}${celda(e.salidas_mon,e.salidas,m,"down")}
+        <td class="${n>=0?"up":"down"}"><b>${n?(n<0?"Resc. ":"Susc. ")+enMon(n,m):"—"}</b>${m!=="ARS"&&n?`<span class="sub2">≈ ${netoTxt(e.flujo)}</span>`:""}</td></tr>`; }).join("") +
+    `<tr class="tot"><td class="iz"><b>Total en pesos</b></td><td class="up">${netoTxt(FMt.entradas)}</td><td class="down">${netoTxt(FMt.salidas)}</td><td class="${FMt.flujo>=0?"up":"down"}"><b>${(FMt.flujo<0?"Resc. ":"Susc. ")+netoTxt(FMt.flujo)}</b></td></tr></tbody></table>
+    <div class="mut chico" style="margin:4px 0 14px">Suscripciones: suma de las clases que tuvieron más suscripciones que rescates en el día; rescates, al revés. Los fondos en dólares van en su moneda y, debajo, pasados a pesos con el tipo de cambio que informa cada fondo a la CAFCI (el detalle está en Flujos).</div>`;
+  // clases que todavía no informaron el día: su flujo cuenta como cero hasta la planilla revisada
+  const atr=consolidar(F.filter(f=>f.fecha<META.fecha&&dias(META.fecha,f.fecha)<=7&&f.pn_pesos>0)).sort((a,b)=>b.pn_pesos-a.pn_pesos), atrPN=atr.reduce((a,f)=>a+f.pn_pesos,0);
+  const aviso = atrPN>=0.005*p.total ? `<div class="aviso-atr">⚠️ <b>${nf(atr.length)} ${atr.length===1?"fondo todavía no informó":"fondos todavía no informaron"} el ${fdc(META.fecha)}</b> (${bill(atrPN)}, ${nf(atrPN/p.total*100,1)}% de la industria): ${atr.slice(0,3).map(f=>`${esc(f.fondo)} <span class="mut">${plata(f.pn_pesos,"ARS")}</span>`).join(", ")}${atr.length>3?" y otros":""}.
+    Sus suscripciones del día cuentan como cero hasta que la CNV publica la planilla revisada, al día hábil siguiente; ahí el bot corrige el dato.</div>` : "";
+  $("#fl-puente").innerHTML = aviso + `<div style="display:flex;gap:10px;margin-bottom:14px">${kpi(p.flujo<0?"Rescates netos":"Suscripciones netas",p.flujo,p.flujo>=0?"up":"down",true)}${kpi("Rendimiento",rend,rend>=0?"up":"down")}${kpi("Variación del patrimonio",varT,varT>=0?"up":"down")}</div>
+    ${tablaMon}
     <div style="display:grid;grid-template-columns:120px minmax(0,1fr) minmax(0,1fr) 84px;gap:0 10px;align-items:center;font-size:12.5px">
       <div></div><div class="mut" style="text-align:right;font-size:11px;padding-bottom:4px">← salen</div><div class="mut" style="font-size:11px;padding-bottom:4px">entran →</div><div class="mut" style="text-align:right;font-size:11px;padding-bottom:4px">% del PN</div>
       ${L.map(x=>{ const w=(Math.abs(x.v)/mx*100).toFixed(1);
@@ -468,6 +543,31 @@ function flujos(){
         <td class="${t.flujo>=0?"up":"down"}"><b>${mm(t.flujo)}</b></td><td>${pct(t.pn_ant?t.flujo/t.pn_ant*100:null)}</td>
         <td class="${r>=0?"up":"down"}">${mm(r)}</td><td class="${v>=0?"up":"down"}">${mm(v)}</td></tr>`; }).join("") +
     `<tr><td class="iz"><b>Total</b></td><td class="${p.flujo>=0?"up":"down"}"><b>${mm(p.flujo)}</b></td><td>${pct(p.flujo/p.total_ant*100)}</td><td class="${rend>=0?"up":"down"}"><b>${mm(rend)}</b></td><td class="${varT>=0?"up":"down"}"><b>${mm(varT)}</b></td></tr></tbody>`;
+  // tabla tipo × moneda
+  const f1=v=>v?nf(Math.abs(v)/1e9, Math.abs(v)<1e10?2:Math.abs(v)<1e11?1:0):"—", f2=v=>v?nf(Math.abs(v)/1e6, Math.abs(v)<1e7?2:1):"—";
+  const neto=(v,fmt,pref)=> v ? `<b class="${v>=0?"up":"down"}">${v<0?"Resc. ":"Susc. "}${pref}${fmt(v)}</b>` : '<span class="mut">—</span>';
+  const usdDe = d => sumaTM([d["USD"], d["USD billete"]]);
+  const filasTM = Object.entries(TM).map(([t,d])=>({t, a:sumaTM([d.ARS]), u:usdDe(d)})).filter(x=>x.a.entradas||x.a.salidas||x.u.entradas||x.u.salidas)
+    .sort((x,y)=>(Math.abs(y.a.flujo)+Math.abs(y.u.flujo))-(Math.abs(x.a.flujo)+Math.abs(x.u.flujo)));
+  const tA=sumaTM(filasTM.map(x=>x.a)), tU=sumaTM(filasTM.map(x=>x.u));
+  const ttl=v=>v?`title="≈ ${netoTxt(v)}"`:"";
+  const filaTM=(n,a,u,tot)=>`<tr class="${tot?"tot":""}"><td class="iz">${tot?"<b>"+n+"</b>":`<i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${COLOR[n]||"#8b97a6"};margin-right:6px"></i>${n}`}</td>
+      <td class="up">${f1(a.entradas)}</td><td class="down">${f1(a.salidas)}</td><td class="sepd">${neto(a.flujo,f1,"$ ")}</td>
+      <td class="up" ${ttl(u.entradas)}>${f2(u.entradas_mon)}</td><td class="down" ${ttl(u.salidas)}>${f2(u.salidas_mon)}</td><td ${ttl(u.flujo)}>${neto(u.flujo_mon,f2,"US$ ")}</td></tr>`;
+  $("#fl-tm").innerHTML = `<thead><tr><th></th><th colspan="3" class="grp">Fondos en pesos · $ mil M</th><th colspan="3" class="grp">Fondos en dólares · US$ M</th></tr>
+      <tr><th class="iz">Tipo</th><th>Suscripciones</th><th>Rescates</th><th class="sepd">Neto</th><th>Suscripciones</th><th>Rescates</th><th>Neto</th></tr></thead><tbody>` +
+    filasTM.map(x=>filaTM(x.t,x.a,x.u,false)).join("") + filaTM("Total",tA,tU,true) + `</tbody>`;
+  $("#fl-tm-pie").textContent = fd(p.fecha);
+  // tipo de cambio usado por los fondos en dólares
+  const filasTC=[]; ["USD","USD billete"].forEach(m=>{ const d=TC[m]||{}; const tot=Object.values(d).reduce((a,b)=>a+b.pn,0); if(!tot) return;
+    const gr={}; Object.entries(d).forEach(([k,u])=>{ const n=tcRef(+k), g=gr[n]=gr[n]||{n,pn:0,pp:0,clases:0,min:1e12,max:0}; g.pn+=u.pn; g.pp+=u.pn*(+k); g.clases+=u.clases; g.min=Math.min(g.min,+k); g.max=Math.max(g.max,+k); });
+    Object.values(gr).sort((a,b)=>(a.n==="Otro")-(b.n==="Otro")||b.pn-a.pn).forEach(g=>filasTC.push({m,g,tot})); filasTC.push({m,prom:tcProm(TC,m)}); });
+  const rango=g=>g.min===g.max?`$ ${nf(g.min,2)}`:`$ ${nf(g.min,2)} a $ ${nf(g.max,2)}`;
+  $("#fl-tc").innerHTML = `<thead><tr><th class="iz">Fondos en</th><th class="iz">Coincide con</th><th>Tipo de cambio informado</th><th>Promedio</th><th>Clases</th><th>% del patrimonio</th></tr></thead><tbody>` +
+    (filasTC.length ? filasTC.map(x=> x.prom!=null ? `<tr class="tot"><td class="iz">${monTag(x.m)}</td><td class="iz"><b>Promedio ponderado</b></td><td></td><td><b>$ ${nf(x.prom,2)}</b></td><td></td><td></td></tr>` :
+      `<tr><td class="iz">${monTag(x.m)}</td><td class="iz">${x.g.n==="Otro"?'<span class="mut">Otros valores</span>':x.g.n}</td><td>${rango(x.g)}</td><td>$ ${nf(x.g.pp/x.g.pn,2)}</td><td>${nf(x.g.clases)}</td>
+      <td><div class="ge-share"><div class="pista"><i style="width:${(x.g.pn/x.tot*100).toFixed(1)}%"></i></div>${nf(x.g.pn/x.tot*100,1)}%</div></td></tr>`).join("")
+     : `<tr><td colspan="6" class="vacio">Sin datos.</td></tr>`) + `</tbody>`;
   historiaFlujos();
 }
 function historiaFlujos(){
@@ -529,6 +629,9 @@ $("#rk").onclick = e => desplegar(e, "#rk");
 // ---------------- buscador
 let bqOrd={k:"pn_pesos",d:-1}, bqPag=0; const POR=50;
 const COLS=[["nombre","Fondo","iz"],["tipo","Tipo","iz"],["moneda","Moneda","iz"],["var_d","Día"],["var_m","Mes"],["var_a","Año"],["var_12","12 meses"],["pn_pesos","Patrimonio"],["flujo","Susc. netas"],["honorarios","Honorarios"],["plazo","Rescate"],["_bench","Benchmark (vs mes)","iz"]];
+const cmpId = x => x.clases ? [...x.clases].sort((a,b)=>(b.pn_pesos||0)-(a.pn_pesos||0))[0].id : x.id;
+const cmpBtn = x => { const id=cmpId(x), on=x.clases ? x.clases.some(c=>CP.includes(c.id)) : CP.includes(id);
+  return `<button class="bq-cmp ${on?"on":""}" data-cmp="${id}" title="${on?"Ya está en el comparador":"Agregar al comparador"}">⚖${on?" ✓":""}</button>`; };
 function buscador(){
   const q=$("#bq").value.trim().toLowerCase(), t=$("#bq-tipo").value, m=$("#bq-mon").value, g=$("#bq-ger").value;
   const porFondo=vista("bq-v")==="fondo";
@@ -547,16 +650,100 @@ function buscador(){
     L.slice(bqPag*POR,(bqPag+1)*POR).map((f,i)=>{
       const abre=(f.clases&&f.clases.length>1)||!!carteraDe(f);
       const fila=(x,det)=>`<tr class="${det?"det":abre?"grupo":""}" ${!det&&abre?`data-g="${i}"`:""} ${det?`data-d="${i}" hidden`:""}>
-        <td class="iz">${det?`<span style="padding-left:18px">Clase ${esc(x.clase||"única")}</span>`:`${abre?'<span class="flecha">▸</span> ':""}${nomCl(x)}<span class="sub2">${esc(x.gerente)}</span>`}</td>
+        <td class="iz">${det?`<span style="padding-left:18px">Clase ${esc(x.clase||"única")}</span>${cmpBtn(x)}`:`${abre?'<span class="flecha">▸</span> ':""}${nomCl(x)}${cmpBtn(x)}<span class="sub2">${esc(x.gerente)}</span>`}</td>
         <td class="iz chico">${det?"":x.tipo}</td><td class="iz">${det?"":monTag(x.moneda)}</td><td>${pct(x.var_d)}</td><td>${pct(x.var_m)}</td><td>${pct(x.var_a)}</td><td>${pct(x.var_12)}</td>
         <td>${plata(x.pn,x.moneda)}</td><td class="${(x.flujo||0)>=0?"up":"down"}">${x.flujo?milM(x.flujo):"—"}</td><td>${det?(x.honorarios!=null?nf(x.honorarios,2)+"%":"—"):honTxt(x)}</td><td>${rescate(x.plazo)}</td><td class="iz">${det?"":benchTxt(x,"var_m")}</td></tr>`;
       return fila(f,false) + (f.clases&&f.clases.length>1 ? f.clases.map(c=>fila(c,true)).join("") : "") + filaCartera(f,i,12);
     }).join("") + `</tbody>`;
 }
-$("#bq-t").onclick = e => { const tr=e.target.closest("tr.grupo"); if(tr){ const ab=!tr.classList.contains("abierta"); tr.classList.toggle("abierta",ab); document.querySelectorAll(`#bq-t tr[data-d="${tr.dataset.g}"]`).forEach(d=>d.hidden=!ab); return; }
+$("#bq-t").onclick = e => { const cb=e.target.closest("button[data-cmp]"); if(cb){ e.stopPropagation(); const id=+cb.dataset.cmp; if(CP.includes(id)) cpQuitar(id); else { cpAgregar(id); } return; }
+  const tr=e.target.closest("tr.grupo"); if(tr){ const ab=!tr.classList.contains("abierta"); tr.classList.toggle("abierta",ab); document.querySelectorAll(`#bq-t tr[data-d="${tr.dataset.g}"]`).forEach(d=>d.hidden=!ab); return; }
   const th=e.target.closest("th.ord"); if(!th) return; const k=th.dataset.k; bqOrd = bqOrd.k===k ? {k, d:-bqOrd.d} : {k, d: ["nombre","tipo","moneda","plazo","honorarios","_bench"].includes(k)?1:-1}; buscador(); };
 ["#bq","#bq-tipo","#bq-mon","#bq-ger","#bq-bench"].forEach(s=>$(s).oninput=()=>{ bqPag=0; buscador(); });
 $("#bq-ant").onclick=()=>{ bqPag--; buscador(); }; $("#bq-sig").onclick=()=>{ bqPag++; buscador(); };
+
+// ---------------- comparador
+const CPC=["#e3b341","#58a6ff","#3fb950","#db61a2"];
+let CP=[];
+try{ const u=new URLSearchParams(location.search).get("comparar"); if(u) CP=u.split(",").map(Number).filter(Boolean).slice(0,4); }catch(e){}
+const cpGuardar = () => { try{ history.replaceState(null,"",location.pathname+(CP.length?"?comparar="+CP.join(","):"")+location.hash); }catch(e){} };
+function cpAgregar(id){ id=+id; if(!id||CP.includes(id)) return; if(CP.length>=4){ alertaCP("Podés comparar hasta 4 a la vez. Sacá uno para agregar otro."); return; } CP.push(id); cpGuardar(); comparador(); buscador(); }
+function cpQuitar(id){ CP=CP.filter(x=>x!==+id); cpGuardar(); comparador(); buscador(); }
+function alertaCP(t){ const o=$("#cp-out"); const d=document.createElement("div"); d.className="mut chico"; d.style.margin="8px 0"; d.textContent=t; o.prepend(d); setTimeout(()=>d.remove(),3500); }
+const claveActivo = it => (it[3] || it[0]).toUpperCase().replace(/\s+/g," ").trim();
+function comparador(){
+  const L=CP.map(id=>F.find(f=>f.id===id)).filter(Boolean);
+  $("#cp-sel").innerHTML = L.map((f,i)=>`<span class="cp-chip"><i style="background:${CPC[i]}"></i>${esc(f.fondo)}${f.clase?` · ${esc(f.clase)}`:""}<button data-q="${f.id}" title="Sacar">×</button></span>`).join("");
+  $("#cp-limpiar").hidden = !L.length;
+  if(!L.length){ $("#cp-out").innerHTML = `<div class="cp-vacio">Buscá un fondo arriba, o tocá ⚖ al lado de cualquier fondo del buscador, para empezar a comparar.</div>`; return; }
+  const mejor=(vals,alto=true)=>{ const v=vals.filter(x=>x!=null); if(v.length<2) return -1; const m=alto?Math.max(...v):Math.min(...v); return v.filter(x=>x===m).length>1 ? -1 : vals.indexOf(m); };
+  const fila=(n,vals,fmt,cmp)=>{ const b=cmp?mejor(vals,cmp!=="bajo"):-1; return `<tr><td>${n}</td>${vals.map((v,i)=>`<td class="${i===b?"mejor":""}">${fmt(v,L[i])}</td>`).join("")}</tr>`; };
+  const g=t=>`<tr class="g"><td colspan="${L.length+1}">${t}</td></tr>`;
+  const vsB=(f,per)=>{ const r=benchRef(f), b=r&&r.per?r.per[per]:null, v=f[per]; return v==null||b==null?null:v-b; };
+  const C=L.map(f=>carteraDe(f));
+  let h=`<div class="scroll"><table class="cp-t"><thead><tr><th></th>${L.map((f,i)=>`<th><span class="cp-mk" style="background:${CPC[i]}"></span><b>${esc(f.fondo)}</b><span class="sub2">Clase ${esc(f.clase||"única")} · ${esc(geNombre(f.gerente))}</span></th>`).join("")}</tr></thead><tbody>`;
+  h+=g("Rendimiento de la cuotaparte");
+  [["var_d","Día"],["var_m","Mes"],["var_a","En el año"],["var_12","12 meses"]].forEach(([k,n])=>h+=fila(n,L.map(f=>f[k]),v=>pct(v),"alto"));
+  h+=fila("Benchmark declarado",L.map(f=>benchNombre(f)),v=>v==="No registrado"?'<span class="mut">—</span>':esc(v));
+  h+=fila("vs. benchmark (mes)",L.map(f=>vsB(f,"var_m")),v=>v==null?'<span class="mut">—</span>':`<span class="${v>=0?"up":"down"}">${v>=0?"+":""}${nf(v,2)} pp</span>`,"alto");
+  h+=g("Tamaño y movimiento");
+  h+=fila("Patrimonio de la clase",L.map(f=>f.pn),(v,f)=>plata(v,f.moneda));
+  h+=fila("Patrimonio en pesos",L.map(f=>f.pn_pesos),v=>v?plata(v,"ARS"):"—","alto");
+  h+=fila("Susc. / resc. del día",L.map(f=>f.flujo),v=>v?`<span class="${v>=0?"up":"down"}">${v<0?"Resc. ":"Susc. "}${netoTxt(v)}</span>`:"—");
+  h+=g("Condiciones");
+  h+=fila("Tipo",L.map(f=>f.tipo),v=>esc(v));
+  h+=fila("Moneda",L.map(f=>f.moneda),v=>monTag(v));
+  h+=fila("Región · horizonte",L.map(f=>[f.region,f.horizonte].filter(Boolean).join(" · ")),v=>esc(v)||"—");
+  h+=fila("Honorarios (gestión + depositaria)",L.map(f=>f.honorarios),v=>v!=null?nf(v,2)+"%":"—","bajo");
+  h+=fila("Rescate",L.map(f=>f.plazo),v=>rescate(v),"bajo");
+  h+=fila("Inversión mínima",L.map(f=>f.minimo),(v,f)=>v!=null?(f.moneda==="ARS"?"$ ":"US$ ")+nf(v,0):"—");
+  h+=fila("Calificación",L.map(f=>f.calificacion),v=>esc(v)||"—");
+  h+=fila("Sociedad gerente",L.map(f=>f.gerente),v=>esc(geNombre(v)));
+  h+=fila("Sociedad depositaria",L.map(f=>f.depositaria),v=>esc(geNombre(v)));
+  h+=g("Cartera");
+  h+=fila("Cartera informada al",C.map(c=>c?c.fecha:null),v=>v?fd(v):'<span class="mut">sin cartera</span>');
+  h+=`<tr><td>Composición</td>${C.map(c=>{ if(!c) return `<td class="mut">—</td>`; const pc={}; c.items.forEach(([n,p,k])=>pc[k]=(pc[k]||0)+p); const A=Object.entries(pc).sort((a,b)=>b[1]-a[1]);
+      return `<td style="text-align:left"><div class="apil" style="margin-bottom:5px">${A.map(([k,p])=>`<i style="width:${p}%;background:${CATC[k]||"#878787"}" title="${k}: ${nf(p,1)}%"></i>`).join("")}</div>${A.slice(0,4).map(([k,p])=>`<div class="chico">${catTag(k)} ${nf(p,1)}%</div>`).join("")}</td>`; }).join("")}</tr>`;
+  h+=`<tr><td>Principales activos</td>${C.map(c=>!c?`<td class="mut">—</td>`:`<td style="text-align:left">${[...c.items].filter(i=>!/^Resto/i.test(i[0])).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,p,k,t])=>`<div class="chico" style="display:flex;justify-content:space-between;gap:8px"><span>${esc(n)}${tkTag(t)}</span><b>${nf(p,1)}%</b></div>`).join("")}</td>`).join("")}</tr>`;
+  h+=`</tbody></table></div>`;
+  // gráficos: rendimientos por período
+  const graf=(k,tit)=>{ const v=L.map(f=>f[k]); const ok=v.filter(x=>x!=null); if(!ok.length) return ""; const mx=Math.max(...ok.map(Math.abs),0.01), neg=ok.some(x=>x<0), z=neg?50:0, esc_=neg?50:100;
+    return `<div class="card2"><h4>${tit}</h4>${L.map((f,i)=>{ const x=v[i]; if(x==null) return `<div class="cp-bar"><div class="pz"></div><span class="mut">—</span></div>`; const w=Math.abs(x)/mx*esc_;
+      return `<div class="cp-bar" title="${esc(f.fondo)}: ${nf(x,2)}%"><div class="pz">${neg?'<span class="cero" style="left:50%"></span>':""}<i style="left:${x>=0?z:z-w}%;width:${w}%;background:${CPC[i]}"></i></div>${pct(x)}</div>`; }).join("")}</div>`; };
+  h+=`<div class="cp-graf">${graf("var_m","Rendimiento del mes")}${graf("var_a","En el año")}${graf("var_12","12 meses")}</div>`;
+  // activos en común
+  const conC=L.map((f,i)=>({f,i,c:C[i]})).filter(x=>x.c);
+  if(conC.length>=2){
+    const mapa=conC.map(x=>{ const m=new Map(); x.c.items.forEach(it=>{ if(/^Resto/i.test(it[0])) return; const k=claveActivo(it); m.set(k,{n:it[0],t:it[3],p:(m.get(k)?.p||0)+it[1]}); }); return m; });
+    const pares=[]; for(let a=0;a<conC.length;a++) for(let b=a+1;b<conC.length;b++){ let s=0; mapa[a].forEach((v,k)=>{ const w=mapa[b].get(k); if(w) s+=Math.min(v.p,w.p); }); pares.push([a,b,s]); }
+    const comun=new Map(); mapa.forEach((m,j)=>m.forEach((v,k)=>{ const e=comun.get(k)||{n:v.n,t:v.t,p:{}}; e.p[j]=v.p; comun.set(k,e); }));
+    const Lc=[...comun.values()].filter(e=>Object.keys(e.p).length>=2).sort((a,b)=>Object.values(b.p).reduce((x,y)=>x+y,0)-Object.values(a.p).reduce((x,y)=>x+y,0)).slice(0,12);
+    h+=`<div class="card2" style="background:var(--panel2);border-radius:10px;padding:10px 12px;margin-top:14px"><h4 style="margin:0 0 8px;font-size:12px;color:var(--mut);font-weight:500;text-transform:uppercase;letter-spacing:.04em">Activos en común</h4>
+      <div class="chico" style="margin-bottom:8px">${pares.map(([a,b,s])=>`<span style="margin-right:16px"><span class="cp-mk" style="background:${CPC[conC[a].i]}"></span><span class="cp-mk" style="background:${CPC[conC[b].i]}"></span>se superponen en <b>${nf(s,1)}%</b> de la cartera</span>`).join("")}</div>
+      ${Lc.length?`<table class="cp-t" style="margin:0"><thead><tr><th>Activo</th>${conC.map(x=>`<th><span class="cp-mk" style="background:${CPC[x.i]}"></span></th>`).join("")}</tr></thead><tbody>${Lc.map(e=>`<tr><td style="color:var(--txt)">${esc(e.n)}${tkTag(e.t)}</td>${conC.map((x,j)=>`<td>${e.p[j]!=null?nf(e.p[j],1)+"%":'<span class="mut">—</span>'}</td>`).join("")}</tr>`).join("")}</tbody></table>`:`<div class="mut chico">No tienen activos en común.</div>`}
+      <div class="mut chico" style="margin-top:6px">Superposición: la suma, activo por activo, del porcentaje más chico entre los dos fondos. Cada fondo informa su cartera con su propia fecha.</div></div>`;
+  }
+  $("#cp-out").innerHTML=h;
+}
+let cpIdx=-1;
+function cpSugerir(){
+  const q=$("#cp-q").value.trim().toLowerCase(), box=$("#cp-sug");
+  if(q.length<2){ box.hidden=true; return; }
+  const ws=q.split(/\s+/);
+  const R=F.filter(f=>{ const t=(f.nombre+" "+f.gerente).toLowerCase(); return ws.every(w=>t.includes(w)); }).sort((a,b)=>b.pn_pesos-a.pn_pesos).slice(0,10);
+  cpIdx=-1;
+  box.innerHTML = R.length ? R.map(f=>`<div data-id="${f.id}">${esc(f.fondo)} <span class="mut">· Clase ${esc(f.clase||"única")} · ${monTag(f.moneda)} · ${esc(geNombre(f.gerente))} · ${plata(f.pn,f.moneda)}</span>${CP.includes(f.id)?' <span class="up">✓</span>':""}</div>`).join("") : `<div class="mut">Sin resultados</div>`;
+  box.hidden=false;
+}
+$("#cp-q").oninput=cpSugerir;
+$("#cp-q").onkeydown=e=>{ const it=[...$("#cp-sug").querySelectorAll("div[data-id]")]; if(!it.length) return;
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){ e.preventDefault(); cpIdx=(cpIdx+(e.key==="ArrowDown"?1:-1)+it.length)%it.length; it.forEach((d,i)=>d.classList.toggle("on",i===cpIdx)); }
+  else if(e.key==="Enter"){ const d=it[Math.max(cpIdx,0)]; cpAgregar(d.dataset.id); $("#cp-q").value=""; $("#cp-sug").hidden=true; }
+  else if(e.key==="Escape"){ $("#cp-sug").hidden=true; } };
+$("#cp-sug").onclick=e=>{ const d=e.target.closest("div[data-id]"); if(!d) return; cpAgregar(d.dataset.id); $("#cp-q").value=""; $("#cp-sug").hidden=true; $("#cp-q").focus(); };
+document.addEventListener("click",e=>{ if(!e.target.closest("#cp-sug")&&e.target.id!=="cp-q") $("#cp-sug").hidden=true; });
+$("#cp-sel").onclick=e=>{ const b=e.target.closest("button[data-q]"); if(b) cpQuitar(b.dataset.q); };
+$("#cp-limpiar").onclick=()=>{ CP=[]; cpGuardar(); comparador(); buscador(); };
 
 // ---- fecha de cada dato
 function fechas(){
@@ -571,6 +758,7 @@ function fechas(){
   $("#al-depositarias").innerHTML = `al <b>${fd(META.fecha)}</b>`;
   $("#al-ranking").innerHTML = `al <b>${fd(META.fecha)}</b> · ${per}`;
   $("#al-buscador").innerHTML = `al <b>${fd(META.fecha)}</b>`;
+  $("#al-comparador").innerHTML = `al <b>${fd(META.fecha)}</b>`;
   // carteras: cada fondo informa la suya; se muestra la fecha más común y el rango
   const fs = Object.values(CART.fondos||{}).map(v=>v.fecha).filter(Boolean).sort();
   if(fs.length){ const c={}; fs.forEach(f=>c[f]=(c[f]||0)+1); const moda=Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0];
@@ -614,7 +802,7 @@ async function todo(){
   opcionesBench($("#rk-bench")); opcionesBench($("#bq-bench"));
   fechas();
   ["#ge-tipo","#de-tipo"].forEach(id=>$(id).innerHTML = `<option value="">Todos los tipos</option>`+[...new Set(F.map(f=>f.tipo))].sort().map(t=>`<option>${t}</option>`).join(""));
-  industria(); flujos(); gestoras(); ranking(); carteras(); buscador();
+  industria(); flujos(); gestoras(); ranking(); carteras(); buscador(); comparador();
 }
 todo(); setInterval(todo, 30*60*1000);
 </script>
