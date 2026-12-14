@@ -23,13 +23,30 @@
   .card h3{margin:0 0 12px;font-size:13px;letter-spacing:.8px;text-transform:uppercase;color:var(--mut);font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .card h3 .der{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:400}
   .mut{color:var(--mut)} .chico{font-size:12.5px} .up{color:var(--up)} .down{color:var(--down)}
-  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+  .torta{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:start}
+  .torta svg path{stroke:#161b22;stroke-width:1.5;transition:opacity .15s}
+  .torta svg:hover path{opacity:.45} .torta svg path:hover{opacity:1}
+  .tleg .fila{display:grid;grid-template-columns:minmax(0,1fr) 96px 62px 132px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #212935;font-size:12.5px}
+  .tleg .fila>div:not(:first-child){text-align:right}
+  .tleg .cab{color:#8b96a5;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em}
+  .tleg .pt{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:7px;vertical-align:-1px}
+  @media (max-width:1000px){ .torta{grid-template-columns:1fr} .torta svg{max-width:220px;margin:0 auto;display:block} }
+  #monedas .fila{grid-template-columns:190px minmax(0,1fr) 130px}
+  .ge-mix{display:flex;height:10px;border-radius:3px;overflow:hidden;background:#212935;min-width:120px}
+  .ge-mix i{display:block;height:100%}
+  #ge-t td:last-child,#de-t td:last-child{min-width:170px;max-width:260px}
+  #ge-t td:last-child .sub2,#de-t td:last-child .sub2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ge-share{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+  .ge-share .pista{width:90px;flex:none}
+  #ge-t tbody tr.ge{cursor:pointer} #ge-t tbody tr.ge:hover td{background:#1c2330}
+  #de-t td .sub2 a{color:var(--mut)}
+  .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
   .kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
   .kpi > span{display:block;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.6px}
   .kpi b{display:block;font-size:24px;margin-top:6px}
   .kpi small{display:block;color:var(--mut);font-size:12px;margin-top:3px}
   .grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px}
-  .barras .fila{display:grid;grid-template-columns:150px minmax(0,1fr) 110px 70px 110px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #212935;font-size:13px}
+  .barras .fila{display:grid;grid-template-columns:150px minmax(0,1fr) 110px 70px 150px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #212935;font-size:13px}
   .barras .fila.cab{color:var(--mut);font-size:11.5px;font-weight:600;border-bottom:1px solid var(--line)}
   .barras .fila div:nth-child(n+3){text-align:right}
   .pista{height:10px;background:#1f2731;border-radius:6px;overflow:hidden}
@@ -96,27 +113,53 @@
   <div><h1>Fondos Comunes de Inversión</h1><span class="sub">fuente: página web de la CAFCI</span></div>
   <div class="hora">Datos al <b id="fecha">—</b><span id="fecha-sub" class="chico" style="display:block;text-align:right"></span></div>
 </header>
-<nav class="saltos"><a href="#industria">🏛️ Industria</a><a href="#flujos">💸 Flujos</a><a href="#mm">💧 Money Market</a><a href="#ranking">🏆 Rankings</a><a href="#carteras">📊 Carteras</a><a href="#buscador">🔎 Buscador</a></nav>
+<nav class="saltos"><a href="#industria">🏛️ Industria</a><a href="#flujos">💸 Flujos</a><a href="#gestoras">🏢 Gestoras</a><a href="#depositarias">🏦 Depositarias</a><a href="#mm">💧 Money Market</a><a href="#ranking">🏆 Rankings</a><a href="#carteras">📊 Carteras</a><a href="#buscador">🔎 Buscador</a></nav>
 
 <section class="bloque" id="industria">
   <h2 class="sec">🏛️ Patrimonio de la industria <small>en pesos; los fondos en dólares se pasan al tipo de cambio que informa la CAFCI</small><span class="al" id="al-industria"></span></h2>
   <div class="kpis" id="kpis"></div>
   <div class="grid2">
-    <div class="card"><h3>Por tipo de fondo <span class="der mut chico" id="tipos-pie"></span></h3><div class="barras" id="tipos"></div></div>
-    <div class="card"><h3>Evolución del patrimonio <span class="der mut chico">billones de pesos</span></h3><div id="evol"></div></div>
+    <div class="card"><h3>Por tipo de fondo <span class="der mut chico" id="tipos-pie"></span></h3><div id="tipos"></div></div>
+    <div class="card"><h3>Suscripciones netas por tipo <span class="der mut chico" id="fl-fecha"></span></h3><div id="fl-puente"></div></div>
   </div>
+  <div class="card" style="margin-top:18px"><h3>Por moneda del fondo <span class="der mut chico">los fondos en dólares, pasados a pesos</span></h3><div class="barras" id="monedas"></div></div>
 </section>
 
 <section class="bloque" id="flujos">
   <h2 class="sec">💸 Flujos de la industria <small>suscripciones netas de rescates, estimadas con la variación diaria de cuotapartes</small><span class="al" id="al-flujos"></span></h2>
-  <div class="grid2">
-    <div class="card"><h3>Suscripciones netas por tipo <span class="der mut chico" id="fl-fecha"></span></h3><div id="fl-puente"></div></div>
-    <div class="card"><h3>Por tipo de fondo <span class="der mut chico">miles de millones de pesos</span></h3><div class="scroll"><table id="fl-tipos"></table></div></div>
-  </div>
+  <div class="card"><h3>Por tipo de fondo <span class="der mut chico">miles de millones de pesos</span></h3><div class="scroll"><table id="fl-tipos"></table></div></div>
   <div class="card" style="margin-top:18px"><h3>Suscripciones netas por día <span class="der mut chico" id="fl-hist-pie"></span></h3><div id="fl-hist"></div></div>
   <div class="nota" style="margin-top:12px">La CAFCI informa cuántas cuotapartes tiene cada clase al cierre de cada día. Si subieron, entró más plata de la que salió:
     <b>suscripción neta = (cuotapartes de hoy − cuotapartes de ayer) × valor de la cuotaparte</b>, pasado a pesos, ya descontados los rescates.
     El resto de la variación del patrimonio es el <b>efecto rendimiento</b> (lo que ganaron o perdieron las carteras).</div>
+</section>
+
+<section class="bloque" id="gestoras">
+  <h2 class="sec">🏢 AUM por gestora <small>patrimonio administrado por cada sociedad gerente, en pesos · tocá una gestora para ver sus fondos en el buscador</small><span class="al" id="al-gestoras"></span></h2>
+  <div class="kpis" id="ge-kpis"></div>
+  <div class="card">
+    <div class="filtros" id="ge-f">
+      <button class="chip on" data-m="">Todas las monedas</button><button class="chip" data-m="ARS">Pesos</button><button class="chip" data-m="USD">Dólares</button>
+      <span class="sep"></span>
+      <select id="ge-tipo"><option value="">Todos los tipos</option></select>
+    </div>
+    <div class="scroll"><table id="ge-t"></table></div>
+    <div id="ge-mas" style="margin-top:10px"></div>
+  </div>
+</section>
+
+<section class="bloque" id="depositarias">
+  <h2 class="sec">🏦 AUM por sociedad depositaria <small>patrimonio de los fondos que custodia cada depositaria, en pesos</small><span class="al" id="al-depositarias"></span></h2>
+  <div class="kpis" id="de-kpis"></div>
+  <div class="card">
+    <div class="filtros" id="de-f">
+      <button class="chip on" data-m="">Todas las monedas</button><button class="chip" data-m="ARS">Pesos</button><button class="chip" data-m="USD">Dólares</button>
+      <span class="sep"></span>
+      <select id="de-tipo"><option value="">Todos los tipos</option></select>
+    </div>
+    <div class="scroll"><table id="de-t"></table></div>
+    <div id="de-mas" style="margin-top:10px"></div>
+  </div>
 </section>
 
 <section class="bloque" id="mm">
@@ -194,6 +237,7 @@ const dias = (a,b) => Math.round((new Date(a)-new Date(b))/864e5);
 const esc = s => (s||"").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const pct = (v,d=2,signo=true) => v==null ? "—" : `<span class="${v>0?"up":v<0?"down":""}">${signo&&v>0?"+":""}${nf(v,d)}%</span>`;
 const bill = v => "$ " + nf(v/1e12, 2) + " bill.";
+const netoTxt = v => "$ " + nf(Math.abs(v)/1e9, Math.abs(v)<1e11?1:0) + " mil M";   // sin signo: el rótulo dice si es suscripción o rescate
 const milM = v => (v<0?"−":"+") + "$ " + nf(Math.abs(v)/1e9, Math.abs(v)<1e11?1:0) + " mil M";
 const monTag = m => `<span class="mon ${m==="USD"?"usd":m==="USD billete"?"usb":""}">${m==="ARS"?"$":m==="USD"?"US$":"US$ billete"}</span>`;
 const plata = (v,m) => v==null ? "—" : m==="ARS" ? (v>=1e12 ? "$ "+nf(v/1e12,2)+" bill." : "$ "+nf(v/1e6, v>=1e9?0:1)+" M") : "US$ "+nf(v/1e6, 2)+" M";
@@ -323,41 +367,86 @@ $("#ta").onclick = e => { const tr=e.target.closest("tr.clic"); if(!tr) return; 
 
 async function cargar(n){ try{ const r=await fetch(`data/${n}.json?t=${Date.now()}`); return r.ok? await r.json(): null; }catch(e){ return null; } }
 
+
+// dona: porciones por patrimonio, total en el centro y % en las porciones grandes
+function donaTipos(T,total,COL){
+  const R=96, r=58, cx=100, cy=100; let ang=-Math.PI/2; const P=(a,rr)=>[cx+rr*Math.cos(a), cy+rr*Math.sin(a)];
+  const partes = T.map(([k,t],i)=>{ const fr=t.pn/total, a0=ang, a1=ang+Math.min(fr,0.99999)*2*Math.PI; ang=a1;
+    const [x0,y0]=P(a0,R),[x1,y1]=P(a1,R),[x2,y2]=P(a1,r),[x3,y3]=P(a0,r), g=a1-a0>Math.PI?1:0;
+    const et = fr>=0.04 ? (()=>{ const [lx,ly]=P((a0+a1)/2,(R+r)/2); return `<text x="${lx.toFixed(1)}" y="${(ly+4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="#0d1117" pointer-events="none">${nf(fr*100,0)}%</text>`; })() : "";
+    return `<path d="M${x0.toFixed(2)},${y0.toFixed(2)} A${R},${R} 0 ${g} 1 ${x1.toFixed(2)},${y1.toFixed(2)} L${x2.toFixed(2)},${y2.toFixed(2)} A${r},${r} 0 ${g} 0 ${x3.toFixed(2)},${y3.toFixed(2)} Z" fill="${(COLOR[k]||COL[i%COL.length])}"><title>${k}: ${bill(t.pn)} (${nf(fr*100,1)}%)</title></path>${et}`; }).join("");
+  return `<svg viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Patrimonio por tipo de fondo">${partes}
+    <text x="100" y="96" text-anchor="middle" font-size="11" fill="#8b96a5">Patrimonio</text>
+    <text x="100" y="114" text-anchor="middle" font-size="15" font-weight="700" fill="#e6edf3">${bill(total)}</text></svg>`;
+}
+
+// ---------------- AUM por gestora y por sociedad depositaria (misma lógica, distinto campo)
+const AUM = {
+  ge:{campo:"gerente", plural:"Gestoras con fondos", mayor:"Mayor gestora", col:"Gestora", mon:"", n:20, clic:true},
+  de:{campo:"depositaria", plural:"Depositarias con fondos", mayor:"Mayor depositaria", col:"Sociedad depositaria", mon:"", n:20, clic:false},
+};
+const geNombre = g => { let n=g||"—"; for(let i=0;i<3;i++) n=n.replace(/[\s,.]*((S\.?\s?)?G\.?\s?F\.?\s?C\.?\s?I\.?(\s?S\.?\s?A\.?\s?U?\.?)?|Sociedad Gerente.*|S\.?\s?A\.?\s?U?\.?|S\.?R\.?L\.?)\s*$/i,"").replace(/[\s,.]+$/,""); return n||g; };
+function aumPor(pre){
+  const C=AUM[pre], tp=$(`#${pre}-tipo`).value, mon=C.mon;
+  const base=F.filter(f=>(!mon||(mon==="USD"?f.moneda!=="ARS":f.moneda==="ARS"))&&(!tp||f.tipo===tp)&&f.pn_pesos>0);
+  const m=new Map();
+  base.forEach(f=>{ const g=f[C.campo]||"Sin informar"; const e=m.get(g)||{g,pn:0,ant:0,pnC:0,flujo:0,fondos:new Set(),clases:0,tipos:{},otros:{}};
+    e.pn+=f.pn_pesos; if(f.pn_ant_pesos>0){ e.ant+=f.pn_ant_pesos; e.pnC+=f.pn_pesos; } e.flujo+=f.flujo||0; e.fondos.add(f.fondo); e.clases++;
+    e.tipos[f.tipo]=(e.tipos[f.tipo]||0)+f.pn_pesos;
+    if(pre==="de"){ const o=f.gerente||"—"; e.otros[o]=(e.otros[o]||0)+f.pn_pesos; }
+    m.set(g,e); });
+  const L=[...m.values()].sort((a,b)=>b.pn-a.pn), tot=L.reduce((a,b)=>a+b.pn,0), max=L[0]?.pn||1;
+  const top=n=>L.slice(0,n).reduce((a,b)=>a+b.pn,0)/tot*100;
+  $(`#${pre}-kpis`).innerHTML = L.length ? `
+    <div class="kpi"><span>${C.plural}</span><b>${nf(L.length)}</b><small>${nf(L.reduce((a,b)=>a+b.fondos.size,0))} fondos · ${bill(tot)}</small></div>
+    <div class="kpi"><span>Las 5 más grandes</span><b>${nf(top(5),1)}%</b><small>del patrimonio · las 10 más grandes: ${nf(top(10),1)}%</small></div>
+    <div class="kpi"><span>${C.mayor}</span><b style="font-size:20px">${esc(geNombre(L[0].g))}</b><small>${bill(L[0].pn)} · ${nf(L[0].pn/tot*100,1)}% del total</small></div>` : "";
+  const vis=L.slice(0,C.n), extra = pre==="de" ? `<th class="iz">Principales gestoras</th>` : "";
+  $(`#${pre}-t`).innerHTML = `<thead><tr><th>#</th><th class="iz">${C.col}</th><th>AUM</th><th>% del total</th><th>Día</th><th>Susc. / resc. netos</th><th>Fondos</th>${extra}<th class="iz">Composición por tipo</th></tr></thead><tbody>` +
+    (vis.length ? vis.map((e,i)=>{ const T=Object.entries(e.tipos).sort((a,b)=>b[1]-a[1]), v=e.ant?(e.pnC/e.ant-1)*100:null;
+      const O = pre==="de" ? Object.entries(e.otros).sort((a,b)=>b[1]-a[1]) : [];
+      const celO = pre==="de" ? `<td class="iz">${O.slice(0,1).map(([k,x])=>`<div>${esc(geNombre(k))} <span class="mut">${nf(x/e.pn*100,0)}%</span></div>`).join("")}${O.length>1?`<span class="sub2" title="${O.slice(1,8).map(([k,x])=>esc(geNombre(k))+" "+nf(x/e.pn*100,0)+"%").join(" · ")}">y ${O.length-1} ${O.length-1===1?"gestora más":"gestoras más"}</span>`:""}</td>` : "";
+      return `<tr class="${C.clic?"ge":""}" data-g="${esc(e.g)}" ${C.clic?`title="Ver los fondos de ${esc(e.g)}"`:""}><td class="mut">${i+1}</td><td class="iz"><b>${esc(geNombre(e.g))}</b><span class="sub2">${esc(e.g)}</span></td>
+        <td><b>${bill(e.pn)}</b></td><td><div class="ge-share"><div class="pista"><i style="width:${(e.pn/max*100).toFixed(1)}%"></i></div>${nf(e.pn/tot*100,1)}%</div></td>
+        <td>${pct(v)}</td><td class="${e.flujo>=0?"up":"down"}">${e.flujo?(e.flujo<0?"Resc. ":"Susc. ")+netoTxt(e.flujo):"—"}</td>
+        <td>${nf(e.fondos.size)}<span class="sub2">${nf(e.clases)} clases</span></td>${celO}
+        <td class="iz"><div class="ge-mix">${T.map(([k,x])=>`<i style="width:${(x/e.pn*100).toFixed(2)}%;background:${COLOR[k]||"#8b949e"}" title="${k}: ${bill(x)} (${nf(x/e.pn*100,1)}%)"></i>`).join("")}</div>
+          <span class="sub2">${T.slice(0,pre==="de"?1:2).map(([k,x])=>`${k} ${nf(x/e.pn*100,0)}%`).join(" · ")}</span></td></tr>`; }).join("")
+     : `<tr><td colspan="9" class="vacio">Sin datos.</td></tr>`) + `</tbody>`;
+  $(`#${pre}-mas`).innerHTML = L.length>C.n ? `<button class="chip" id="${pre}-mas-b">Ver ${L.length-C.n>30?"30 más":"todas"} (${nf(L.length)})</button>` : (L.length>20?`<button class="chip" id="${pre}-menos-b">Ver menos</button>`:"");
+  const mb=$(`#${pre}-mas-b`); if(mb) mb.onclick=()=>{ C.n+=30; aumPor(pre); };
+  const lb=$(`#${pre}-menos-b`); if(lb) lb.onclick=()=>{ C.n=20; aumPor(pre); document.getElementById(pre==="ge"?"gestoras":"depositarias").scrollIntoView(); };
+}
+const gestoras = () => { aumPor("ge"); aumPor("de"); };
+["ge","de"].forEach(pre=>{
+  $(`#${pre}-f`).addEventListener("click", e=>{ const b=e.target.closest(".chip"); if(!b) return; document.querySelectorAll(`#${pre}-f .chip`).forEach(c=>c.classList.toggle("on",c===b)); AUM[pre].mon=b.dataset.m; AUM[pre].n=20; aumPor(pre); });
+  $(`#${pre}-tipo`).onchange = ()=>{ AUM[pre].n=20; aumPor(pre); };
+});
+$("#ge-t").addEventListener("click", e=>{ const tr=e.target.closest("tr.ge"); if(!tr) return; const sel=$("#bq-ger"); if(!sel) return;
+  sel.value=tr.dataset.g; sel.dispatchEvent(new Event("input")); document.getElementById("buscador").scrollIntoView({behavior:"smooth"}); });
+
 // ---------------- industria
 function industria(){
   const p = H.at(-1); if(!p){ $("#kpis").innerHTML=`<div class="vacio">Sin datos todavía.</div>`; return; }
   const v = p.total_ant ? (p.total/p.total_ant-1)*100 : null;
-  const clases = F.length;
   $("#kpis").innerHTML = `
     <div class="kpi"><span>Patrimonio total</span><b>${bill(p.total)}</b><small>${fd(p.fecha)}</small></div>
     <div class="kpi"><span>Variación del día</span><b>${pct(v)}</b><small>${p.anterior?"contra el "+fdc(p.anterior):""}</small></div>
-    <div class="kpi"><span>Suscripciones netas</span><b class="${p.flujo>=0?"up":"down"}">${milM(p.flujo)}</b><small>estimadas por cuotapartes</small></div>
-    <div class="kpi"><span>Clases con patrimonio</span><b>${nf(clases)}</b><small>${nf(new Set(F.map(f=>f.fondo)).size)} fondos</small></div>`;
+    <div class="kpi"><span>${p.flujo<0?"Rescates netos":"Suscripciones netas"}</span><b class="${p.flujo>=0?"up":"down"}">${netoTxt(p.flujo)}</b><small>estimados por cuotapartes</small></div>`;
   const T = Object.entries(p.por_tipo).sort((a,b)=>b[1].pn-a[1].pn), max = T[0][1].pn;
   $("#tipos-pie").textContent = `${T.length} tipos`;
-  $("#tipos").innerHTML = `<div class="fila cab"><div>Tipo</div><div>Participación</div><div>Patrimonio</div><div>Día</div><div>Susc. netas</div></div>` +
-    T.map(([k,t])=>`<div class="fila"><div>${k}</div><div class="pista" title="${nf(t.pn/p.total*100,1)}% del total"><i style="width:${(t.pn/max*100).toFixed(1)}%"></i></div>
-      <div>${bill(t.pn)}<span class="sub2">${nf(t.pn/p.total*100,1)}%</span></div><div>${pct(t.pn_ant?(t.pn/t.pn_ant-1)*100:null)}</div><div class="${t.flujo>=0?"up":"down"}">${t.flujo?milM(t.flujo):"—"}</div></div>`).join("");
-  evolucion();
+  const COL=["#e3b341","#58a6ff","#3fb950","#f78166","#bc8cff","#39c5cf","#db61a2","#fb8f44","#c9d1d9","#a5d64c","#6e7681","#d2a8ff"];
+  const grafico = donaTipos(T,p.total,COL);
+  const M=Object.entries(p.por_moneda||{}).sort((a,b)=>b[1]-a[1]);
+  $("#monedas").innerHTML = M.length ? `<div class="fila cab"><div>Moneda</div><div>Participación</div><div>Patrimonio</div></div>` +
+    M.map(([k,v])=>`<div class="fila"><div>${monTag(k)} ${k==="ARS"?"Pesos":k==="USD"?"Dólares":"Dólares billete"}</div><div class="pista"><i style="width:${(v/M[0][1]*100).toFixed(1)}%"></i></div><div>${bill(v)}<span class="sub2">${nf(v/p.total*100,1)}%</span></div></div>`).join("")
+    : `<div class="vacio">Sin datos por moneda.</div>`;
+  $("#tipos").innerHTML = `<div class="torta">${grafico}
+    <div class="tleg"><div class="fila cab"><div>Tipo</div><div>Patrimonio</div><div>Día</div><div>Susc. / resc. netos</div></div>` +
+    T.map(([k,t],i)=>`<div class="fila"><div><i class="pt" style="background:${(COLOR[k]||COL[i%COL.length])}"></i>${k}</div>
+      <div>${bill(t.pn)}<span class="sub2">${nf(t.pn/p.total*100,1)}%</span></div><div>${pct(t.pn_ant?(t.pn/t.pn_ant-1)*100:null)}</div>
+      <div class="${t.flujo>=0?"up":"down"}" title="${t.flujo<0?"Rescates netos":"Suscripciones netas"}">${t.flujo?(t.flujo<0?"Resc. ":"Susc. ")+netoTxt(t.flujo):"—"}</div></div>`).join("") + `</div></div>`;
 }
-function evolucion(){
-  const p=H.at(-1), M=Object.entries(p.por_moneda||{}).sort((a,b)=>b[1]-a[1]);
-  const porMon = M.length ? `<div class="barras" style="margin-top:14px"><div class="fila cab"><div>Moneda del fondo</div><div>Participación</div><div>Patrimonio</div><div></div><div></div></div>` +
-    M.map(([k,v])=>`<div class="fila"><div>${monTag(k)} ${k==="ARS"?"Pesos":k==="USD"?"Dólares":"Dólares billete"}</div><div class="pista"><i style="width:${(v/M[0][1]*100).toFixed(1)}%"></i></div><div>${bill(v)}<span class="sub2">${nf(v/p.total*100,1)}%</span></div><div></div><div></div></div>`).join("") + `</div>` : "";
-  if(H.length<2){ $("#evol").innerHTML = porMon + `<div class="nota" style="margin-top:14px">La evolución se arma con un punto por cada día de datos desde que arranca el bot. Hoy hay ${H.length} ${H.length===1?"día":"días"}; en unas semanas ya se ve la curva.</div>`; return; }
-  setTimeout(()=>$("#evol").insertAdjacentHTML("beforeend", porMon));
-  const W=600,Hh=220,pl=46,pr=10,pt=12,pb=24, n=H.length;
-  const v=H.map(p=>p.total/1e12), mn=Math.min(...v)*0.98, mx=Math.max(...v)*1.02;
-  const x=i=>pl+(W-pl-pr)*(n===1?0.5:i/(n-1)), y=t=>pt+(Hh-pt-pb)*(1-(t-mn)/(mx-mn||1));
-  const ticks=[0,1,2,3].map(k=>mn+(mx-mn)*k/3);
-  const pasos=Math.max(1,Math.ceil(n/6));
-  $("#evol").innerHTML = `<svg class="linea" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none">
-    ${ticks.map(t=>`<line x1="${pl}" x2="${W-pr}" y1="${y(t)}" y2="${y(t)}" stroke="#212935"/><text x="${pl-6}" y="${y(t)+4}" fill="#8b97a6" font-size="11" text-anchor="end">${nf(t,1)}</text>`).join("")}
-    <path d="${v.map((t,i)=>(i?"L":"M")+x(i).toFixed(1)+","+y(t).toFixed(1)).join("")}" fill="none" stroke="#d6a84b" stroke-width="2"/>
-    ${H.map((p,i)=>i%pasos===0||i===n-1?`<text x="${x(i)}" y="${Hh-6}" fill="#8b97a6" font-size="11" text-anchor="middle">${fdc(p.fecha)}</text>`:"").join("")}
-    ${H.map((p,i)=>`<circle cx="${x(i)}" cy="${y(v[i])}" r="3" fill="#d6a84b"><title>${fd(p.fecha)}: ${bill(p.total)}</title></circle>`).join("")}</svg>`;
-}
-
 // ---------------- flujos
 const COLOR = {"Mercado de Dinero":"#3cc4c9","Renta Fija":"#5b9cf0","Renta Mixta":"#b07cf0","Renta Variable":"#e08a3c","Retorno Total":"#d6a84b",
   "PyMes":"#8fb339","Infraestructura":"#a0785a","Fondos Cerrados":"#6b7a8c","ASG":"#4fb38a","RG900":"#c97fb3"};
@@ -371,8 +460,8 @@ function flujos(){
   // barras horizontales divergentes: suscripciones netas por tipo (verde entra, rojo sale)
   const L = Object.entries(p.por_tipo).filter(([k,t])=>t.pn>0).map(([k,t])=>({k, v:t.flujo, pc:t.pn_ant?t.flujo/t.pn_ant*100:0})).sort((a,b)=>b.v-a.v);
   const mx = Math.max(...L.map(x=>Math.abs(x.v)))||1;
-  const kpi=(n,v,c)=>`<div style="flex:1;background:var(--panel2);border-radius:10px;padding:8px 12px"><span class="mut" style="font-size:11.5px">${n}</span><b class="${c}" style="display:block;font-size:18px;margin-top:2px">${v<0?"−":"+"}$ ${mm(Math.abs(v)).replace("+","")} mil M</b></div>`;
-  $("#fl-puente").innerHTML = `<div style="display:flex;gap:10px;margin-bottom:14px">${kpi("Suscripciones netas",p.flujo,p.flujo>=0?"up":"down")}${kpi("Rendimiento",rend,rend>=0?"up":"down")}${kpi("Variación del patrimonio",varT,varT>=0?"up":"down")}</div>
+  const kpi=(n,v,c,sinSigno)=>`<div style="flex:1;background:var(--panel2);border-radius:10px;padding:8px 12px"><span class="mut" style="font-size:11.5px">${n}</span><b class="${c}" style="display:block;font-size:18px;margin-top:2px">${sinSigno?"":v<0?"−":"+"}$ ${mm(Math.abs(v)).replace("+","")} mil M</b></div>`;
+  $("#fl-puente").innerHTML = `<div style="display:flex;gap:10px;margin-bottom:14px">${kpi(p.flujo<0?"Rescates netos":"Suscripciones netas",p.flujo,p.flujo>=0?"up":"down",true)}${kpi("Rendimiento",rend,rend>=0?"up":"down")}${kpi("Variación del patrimonio",varT,varT>=0?"up":"down")}</div>
     <div style="display:grid;grid-template-columns:120px minmax(0,1fr) minmax(0,1fr) 84px;gap:0 10px;align-items:center;font-size:12.5px">
       <div></div><div class="mut" style="text-align:right;font-size:11px;padding-bottom:4px">← salen</div><div class="mut" style="font-size:11px;padding-bottom:4px">entran →</div><div class="mut" style="text-align:right;font-size:11px;padding-bottom:4px">% del PN</div>
       ${L.map(x=>{ const w=(Math.abs(x.v)/mx*100).toFixed(1);
@@ -518,6 +607,8 @@ function fechas(){
   const p = H.at(-1);
   $("#al-industria").innerHTML = `al <b>${fd(p?p.fecha:META.fecha)}</b>${p&&p.anterior?" vs "+fdc(p.anterior):""}`;
   $("#al-flujos").innerHTML = `al <b>${fd(p?p.fecha:META.fecha)}</b>`;
+  $("#al-gestoras").innerHTML = `al <b>${fd(META.fecha)}</b>`;
+  $("#al-depositarias").innerHTML = `al <b>${fd(META.fecha)}</b>`;
   $("#al-mm").innerHTML = `al <b>${fd(META.fecha)}</b> · TNA del mes desde ${META.mes?fdc(META.mes):"—"}`;
   $("#al-ranking").innerHTML = `al <b>${fd(META.fecha)}</b> · ${per}`;
   $("#al-buscador").innerHTML = `al <b>${fd(META.fecha)}</b>`;
@@ -563,7 +654,8 @@ async function todo(){
   }
   opcionesBench($("#rk-bench")); opcionesBench($("#bq-bench"));
   fechas();
-  industria(); flujos(); moneyMarket(); ranking(); carteras(); buscador();
+  ["#ge-tipo","#de-tipo"].forEach(id=>$(id).innerHTML = `<option value="">Todos los tipos</option>`+[...new Set(F.map(f=>f.tipo))].sort().map(t=>`<option>${t}</option>`).join(""));
+  industria(); flujos(); gestoras(); moneyMarket(); ranking(); carteras(); buscador();
 }
 todo(); setInterval(todo, 30*60*1000);
 </script>
