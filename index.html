@@ -188,10 +188,13 @@
   #industria h2.sec,#cartera-ind h2.sec{font-size:24px;font-weight:800;letter-spacing:.06em;color:#fff;margin:10px 0 18px;padding:2px 0 2px 14px;border-left:4px solid #74acdf;row-gap:4px}
   #industria h2.sec small,#cartera-ind h2.sec small{flex-basis:100%;order:3;font-size:13px;color:var(--mut)}
   #cartera-ind{margin-top:10px}
-  .hist{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:8px 12px;border:1px dashed var(--line);border-radius:10px;font-size:13px;color:var(--mut)}
-  .hist input[type=date]{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font:inherit;color-scheme:dark}
-  .hist .chip{padding:3px 10px} .hist-n{margin-left:auto;color:#74acdf} .hist-n b{color:#fff}
-  body.modo-hist .hist{border-style:solid;border-color:#74acdf;background:rgba(116,172,223,.08)}
+  .hist{display:inline-flex;align-items:center;gap:2px;margin-left:auto;order:2;font-size:12px;font-weight:400;letter-spacing:0;text-transform:none;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 10px}
+  .hist-ic{font-size:12px;opacity:.8}
+  .hist input[type=date]{background:transparent;color:var(--txt);border:0;padding:2px 4px;font:inherit;font-size:12px;color-scheme:dark;width:118px}
+  .hist button{background:none;border:0;color:var(--mut);font:inherit;font-size:14px;line-height:1;padding:3px 7px;border-radius:999px;cursor:pointer} .hist button:hover{color:var(--txt);background:#2a333f}
+  .hist button.hoy{font-size:11.5px;color:#0d1117;background:#74acdf;margin-left:2px} .hist-n{display:none}
+  body.modo-hist .hist{border-color:#74acdf;box-shadow:0 0 0 2px rgba(116,172,223,.18)}
+  #industria h2.sec .al{display:none}
   h2.sec .tf{color:#74acdf;font-weight:800;letter-spacing:.04em;text-transform:none;white-space:nowrap}
   h2.sec .tf:empty{display:none}
 
@@ -238,10 +241,7 @@
 </div>
 
 <section class="bloque" id="industria">
-  <div class="hist" id="hist"><span class="hist-l">📅 Consultar otra fecha</span>
-    <input type="date" id="hist-f"><button class="chip" id="hist-prev" title="Día hábil anterior">‹</button><button class="chip" id="hist-next" title="Día hábil siguiente">›</button>
-    <button class="chip" id="hist-hoy" hidden>Volver a la última fecha</button><span class="hist-n" id="hist-n"></span></div>
-  <h2 class="sec">🏛️ Patrimonio de la industria <span class="tf" id="tf-ind"></span><small>en pesos; los fondos en dólares se pasan al tipo de cambio que informa la CAFCI</small><span class="al" id="al-industria"></span></h2>
+  <h2 class="sec">🏛️ Patrimonio de la industria <span class="tf" id="tf-ind"></span><span class="hist" id="hist" title="Consultar otra fecha"><span class="hist-ic">📅</span><input type="date" id="hist-f" aria-label="Fecha"><button id="hist-prev" title="Día hábil anterior">‹</button><button id="hist-next" title="Día hábil siguiente">›</button><button id="hist-hoy" class="hoy" hidden title="Volver a la última fecha">Última</button><span class="hist-n" id="hist-n" hidden></span></span><small>en pesos; los fondos en dólares se pasan al tipo de cambio que informa la CAFCI</small><span class="al" id="al-industria"></span></h2>
   <h3 class="nivel" style="margin-top:4px">Patrimonio por moneda del fondo <span class="mut chico">tocá una moneda para ver sus tipos de fondo · la variación de los fondos en dólares es en dólares, sin el efecto del tipo de cambio</span></h3>
   <div class="pat-mon" id="pat-mon"></div>
   <div class="pat-fila2">
@@ -1102,7 +1102,7 @@ function fechas(){
   $("#fecha-sub").textContent = act ? `actualizado el ${act}` : "";
   const p = H.at(-1);
   $("#al-industria").innerHTML = `al <b>${fd(p?p.fecha:META.fecha)}</b>${p&&p.anterior?" vs "+fdc(p.anterior):""}`;
-  if($("#tf-ind")) $("#tf-ind").textContent = "al " + fd(p?p.fecha:META.fecha);
+  if($("#tf-ind")) $("#tf-ind").textContent = "al " + fnum(p?p.fecha:META.fecha);
   $("#al-flujos").innerHTML = `al <b>${fd(p?p.fecha:META.fecha)}</b>`;
   $("#al-gestoras").innerHTML = `al <b>${fd(META.fecha)}</b>`;
   $("#al-depositarias").innerHTML = `al <b>${fd(META.fecha)}</b>`;
@@ -1112,7 +1112,7 @@ function fechas(){
   // carteras: cada fondo informa la suya; se muestra la fecha más común y el rango
   const fs = Object.values(CART.fondos||{}).map(v=>v.fecha).filter(Boolean).sort();
   if(fs.length){ const c={}; fs.forEach(f=>c[f]=(c[f]||0)+1); const moda=Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0];
-    if($("#tf-cart")) $("#tf-cart").textContent = window.__tfCart = "al " + fd(moda);
+    if($("#tf-cart")) $("#tf-cart").textContent = window.__tfCart = "al " + fnum(moda);
     $("#al-carteras").innerHTML = `mayoría al <b>${fd(moda)}</b> · ${nf(c[moda]/fs.length*100,0)}% de los fondos${fs[0]!==fs.at(-1)?` · la más vieja del ${fd(fs[0])}`:""}`; }
   else $("#al-carteras").innerHTML = "sin carteras cargadas todavía";
 }
@@ -1213,24 +1213,26 @@ async function fotoDe(fecha){
   return d.filas.map(x=>{ const f=Object.fromEntries(d.claves.map((k,i)=>[k,x[i]])); for(const k in T) if(typeof f[k]==="number") f[k]=T[k][f[k]]; return f; });
 }
 const fechasHist = () => H.map(p=>p.fecha);
+const fnum = f => f ? f.slice(8,10)+"/"+f.slice(5,7)+"/"+f.slice(0,4) : "";
 function pintarFechasInd(){
   const fecha = IND ? IND.fecha : (H.at(-1)||{}).fecha || META.fecha, p = IND ? IND.p : H.at(-1);
-  if($("#tf-ind")) $("#tf-ind").textContent = "al " + fd(fecha);
+  if($("#tf-ind")) $("#tf-ind").textContent = "al " + fnum(fecha);
   $("#al-industria").innerHTML = `al <b>${fd(fecha)}</b>${p&&p.anterior?" vs "+fdc(p.anterior):""}`;
-  if($("#tf-cart")){ if(IND) $("#tf-cart").textContent = IND.cart ? "al " + fd(IND.cartFecha||fecha) : "sin datos al " + fdc(fecha); else if(window.__tfCart) $("#tf-cart").textContent = window.__tfCart; }
+  if($("#tf-cart")){ if(IND) $("#tf-cart").textContent = IND.cart ? "al " + fnum(IND.cartFecha||fecha) : "sin datos al " + fnum(fecha); else if(window.__tfCart) $("#tf-cart").textContent = window.__tfCart; }
   if($("#al-cartera-ind")){ if(IND) $("#al-cartera-ind").innerHTML = IND.cart ? `carteras guardadas de <b>${IND.cartMes}</b> (último dato de ese mes)` : "sin carteras guardadas para esa fecha"; else if(window.__alCart) $("#al-cartera-ind").innerHTML = window.__alCart; }
   document.body.classList.toggle("modo-hist", !!IND);
   $("#hist-hoy").hidden = !IND;
-  $("#hist-n").innerHTML = IND ? `Estás viendo la industria <b>al ${fd(IND.fecha)}</b>` : "";
+  $("#hist").title = IND ? `Estás viendo la industria al ${fnum(IND.fecha)}` : "Consultar otra fecha";
   const fs=fechasHist(); $("#hist-f").min=fs[0]||""; $("#hist-f").max=fs.at(-1)||""; $("#hist-f").value=fecha||"";
 }
 async function irFecha(f){
   const fs=fechasHist(); if(!fs.length) return;
   if(!f || f>=fs.at(-1)){ IND=null; repintarInd(); return; }
   const elegida = [...fs].reverse().find(x=>x<=f) || fs[0];         // fin de semana o feriado: el día hábil anterior con datos
-  $("#hist-n").textContent = "Cargando " + fd(elegida) + "…";
+  $("#hist").style.opacity=".6";
   const FF = await fotoDe(elegida);
-  if(!FF){ $("#hist-n").textContent = `No encontré la foto del ${fd(elegida)}.`; return; }
+  $("#hist").style.opacity="";
+  if(!FF){ $("#hist").title = `No encontré los datos del ${fnum(elegida)}`; return; }
   const mes = elegida.slice(0,7); let cart=null;
   if(!CART_DESDE || mes>=CART_DESDE){ cart = await bajarGz(`data/historico/carteras/${mes}.json.gz`); }
   IND = {fecha:elegida, F:FF, p:H.find(q=>q.fecha===elegida), cart, cartMes: cart ? fd(mes+"-01").replace(/^1 /,"") : null};
