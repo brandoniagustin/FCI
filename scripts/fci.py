@@ -189,34 +189,91 @@ def guardar_carteras_del_mes():
 CNV_LISTA = "https://www.cnv.gov.ar/SitioWeb/FondosComunesInversion/CuotaPartes"
 
 
-def planilla_cnv():
-    """La CAFCI también presenta su planilla diaria en la CNV (AIF), y al día hábil siguiente sube una versión revisada
-    con los fondos que informaron tarde. Devuelve los bytes del xlsx más reciente publicado, o None."""
+MESES_CORTOS = {"ene": 1, "feb": 2, "mar": 3, "abr": 4, "may": 5, "jun": 6, "jul": 7, "ago": 8, "sep": 9, "sept": 9, "set": 9,
+                "oct": 10, "nov": 11, "dic": 12}
+
+
+def cnv_sesion():
     s = requests.Session()
     s.headers.update(UA)
+    return s
 
-    def get(url, **kw):
-        try:
-            return s.get(url, timeout=(15, 60), **kw)
-        except requests.exceptions.SSLError:
-            requests.packages.urllib3.disable_warnings()
-            return s.get(url, timeout=(15, 60), verify=False, **kw)
 
-    html = get(CNV_LISTA).text
-    m = re.search(r'href="(https://aif2\.cnv\.gov\.ar/Presentations/publicview/[0-9A-Fa-f-]{36})"', html)
-    if not m:
-        return None
-    pres = get(m.group(1)).text
+def cnv_get(s, url, **kw):
+    try:
+        return s.get(url, timeout=(15, 60), **kw)
+    except requests.exceptions.SSLError:
+        requests.packages.urllib3.disable_warnings()
+        return s.get(url, timeout=(15, 60), verify=False, **kw)
+
+
+def cnv_lista(s):
+    """Presentaciones de la planilla diaria en la CNV, de la más nueva a la más vieja: [(fecha AAAA-MM-DD, url)].
+    Para un mismo día puede haber dos (la de la tarde y la revisada del día siguiente): primero viene la más nueva."""
+    html = cnv_get(s, CNV_LISTA).text
+    out = []
+    for url, d, mes, a in re.findall(r'href="(https://aif2\.cnv\.gov\.ar/Presentations/publicview/[0-9A-Fa-f-]{36})"[^>]*>\s*(\d{1,2})\s+([a-zA-Z]+)\.?\s+(\d{4})', html):
+        m = MESES_CORTOS.get(mes.lower()[:4]) or MESES_CORTOS.get(mes.lower()[:3])
+        if m:
+            out.append((f"{int(a):04d}-{m:02d}-{int(d):02d}", url))
+    return out
+
+
+def cnv_bajar(s, url):
+    pres = cnv_get(s, url).text
     g = re.search(r'guid\\?"\s*:\s*\\?"([0-9a-fA-F-]{36})', pres)
     if not g:
         return None
     guid = g.group(1)
-    k = get(f"https://aif2.cnv.gov.ar/api/ValetKeyProvider/GetPublicValetKey/{guid}?operation=DownloadBlob").json()
+    k = cnv_get(s, f"https://aif2.cnv.gov.ar/api/ValetKeyProvider/GetPublicValetKey/{guid}?operation=DownloadBlob").json()
     try:
         r = s.post(f"https://blob.cnv.gov.ar/BlobWebService.svc/DownloadBlob/{guid}", data={"ValetKey": k["valetKeyData"]}, timeout=(15, 120))
     except requests.exceptions.SSLError:
         r = s.post(f"https://blob.cnv.gov.ar/BlobWebService.svc/DownloadBlob/{guid}", data={"ValetKey": k["valetKeyData"]}, timeout=(15, 120), verify=False)
     return r.content if r.ok and r.content[:2] == b"PK" else None
+
+
+def planilla_cnv():
+    """La CAFCI también presenta su planilla diaria en la CNV (AIF), y al día hábil siguiente sube una versión revisada
+    con los fondos que informaron tarde. Devuelve los bytes del xlsx más reciente publicado, o None."""
+    s = cnv_sesion()
+    lista = cnv_lista(s)
+    return cnv_bajar(s, lista[0][1]) if lista else None
+
+
+DESDE_HISTORIA = "2026-01-01"
+
+
+def rellenar_historia(presupuesto=360):
+    """Completa el historial diario hacia atrás (desde DESDE_HISTORIA) con las planillas que la CAFCI dejó en la CNV.
+    Usa la última versión publicada de cada día. Va de a tandas: cada corrida suma los días que entran en el presupuesto."""
+    import time
+    t0 = time.time()
+    hechos = {q["fecha"] for q in leer("historia.json", {"puntos": []}).get("puntos", [])}
+    s = cnv_sesion()
+    vistos, pend = set(), []
+    for fecha, url in cnv_lista(s):
+        if fecha in vistos or fecha < DESDE_HISTORIA:
+            continue
+        vistos.add(fecha)
+        if fecha not in hechos:
+            pend.append((fecha, url))
+    nuevos = 0
+    for fecha, url in sorted(pend):
+        if time.time() - t0 > presupuesto:
+            break
+        try:
+            x = cnv_bajar(s, url)
+            if not x:
+                continue
+            fechas, fondos = procesar(x)
+            if fondos and fecha_de(fondos) == fecha:
+                registrar_dia(fechas, fondos, actual=False)
+                nuevos += 1
+        except Exception as e:
+            print(f"Historia {fecha}: {e}")
+        time.sleep(1)
+    print(f"Historia: {nuevos} días agregados, faltan {max(len(pend) - nuevos, 0)}")
 
 
 def fecha_de(fondos):
@@ -849,6 +906,10 @@ def actualizar_benchmarks():
 
 if __name__ == "__main__":
     main()
+    try:
+        rellenar_historia()
+    except Exception as e:
+        print(f"Historia: {e}")
     try:
         actualizar_benchmarks()
     except Exception as e:
