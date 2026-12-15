@@ -28,6 +28,8 @@
   .saltos a:hover{color:var(--txt);border-color:var(--acc)}
   .cabeza{position:sticky;top:var(--navh,45px);z-index:40;background:var(--bg);box-shadow:0 1px 0 var(--line)}
   .cabeza .saltos{padding-top:8px;padding-bottom:9px} .cabeza .saltos a{padding:4px 11px;font-size:12.5px}
+  .saltos a .cnt{display:inline-block;min-width:16px;padding:0 4px;margin-left:5px;border-radius:8px;background:#d6a84b;color:#0d1117;font-size:11px;font-weight:700;text-align:center}
+  section.bloque[hidden],.saltos a .cnt[hidden]{display:none!important}
   .saltos a.on{color:#0d1117;background:#74acdf;border-color:#74acdf;font-weight:600}
   section.bloque{scroll-margin-top:calc(var(--navh,45px) + var(--cabh,140px) + 10px)}
   @media (max-width:1000px){ .cabeza .saltos{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none} }
@@ -217,7 +219,7 @@
     <i class="bandera"><b></b><b></b><b></b></i></div>
   <div class="hora"><span>Datos al <b id="fecha">—</b></span><span id="fecha-sub" class="chico"></span><span class="fuente">fuente: página web de la CAFCI</span></div>
 </header>
-<nav class="saltos"><a href="#industria">🏛️ Industria</a><a href="#cartera-ind">🧺 Cartera</a><a href="#flujos">💸 Flujos</a><a href="#gestoras">🏢 Gestoras</a><a href="#depositarias">🏦 Depositarias</a><a href="#mm">💵 Money market</a><a href="#nuevos">🆕 Nuevos</a><a href="#ranking">🏆 Rankings</a><a href="#carteras">📊 Carteras</a><a href="#buscador">🔎 Buscador</a><a href="#comparador">⚖️ Comparador</a></nav>
+<nav class="saltos"><a href="#industria">🏛️ Industria</a><a href="#flujos">💸 Flujos</a><a href="#gestoras">🏢 Gestoras</a><a href="#depositarias">🏦 Depositarias</a><a href="#mm">💵 Money market</a><a href="#nuevos">🆕 Nuevos</a><a href="#ranking">🏆 Rankings</a><a href="#carteras">📊 Carteras</a><a href="#buscador">🔎 Buscador</a><a href="#comparador">⚖️ Comparador<span class="cnt" id="cp-cnt" hidden></span></a></nav>
 </div>
 
 <section class="bloque" id="industria">
@@ -992,7 +994,8 @@ function cpAgregar(id){ id=+id; if(!id||CP.includes(id)) return; if(CP.length>=4
 function cpQuitar(id){ CP=CP.filter(x=>x!==+id); cpGuardar(); comparador(); buscador(); }
 function alertaCP(t){ const o=$("#cp-out"); const d=document.createElement("div"); d.className="mut chico"; d.style.margin="8px 0"; d.textContent=t; o.prepend(d); setTimeout(()=>d.remove(),3500); }
 const claveActivo = it => (it[3] || it[0]).toUpperCase().replace(/\s+/g," ").trim();
-function comparador(){
+function cpContar(){ const c=$("#cp-cnt"); if(c){ c.hidden=!CP.length; c.textContent=CP.length; } }
+function comparador(){ cpContar();
   const L=CP.map(id=>F.find(f=>f.id===id)).filter(Boolean);
   $("#cp-sel").innerHTML = L.map((f,i)=>`<span class="cp-chip"><i style="background:${CPC[i]}"></i>${esc(f.fondo)}${f.clase?` · ${esc(f.clase)}`:""}<button data-q="${f.id}" title="Sacar">×</button></span>`).join("");
   $("#cp-limpiar").hidden = !L.length;
@@ -1168,17 +1171,30 @@ function nuevos(){
 $("#nv-per").addEventListener("click", e=>{ const b=e.target.closest("button[data-p]"); if(b){ nvPer=b.dataset.p; nvN=25; nuevos(); } });
 $("#nv-ord").addEventListener("click", e=>{ const b=e.target.closest("button[data-o]"); if(b){ nvOrd=b.dataset.o; nuevos(); } });
 
-// ---------------- cabecera fija: se achica al bajar y marca la sección en la que estás
+// ---------------- cabecera fija y solapas: cada botón muestra sólo sus secciones
+const SOLAPAS={industria:["industria","cartera-ind"], flujos:["flujos"], gestoras:["gestoras"], depositarias:["depositarias"], mm:["mm"],
+  nuevos:["nuevos"], ranking:["ranking"], carteras:["carteras"], buscador:["buscador"], comparador:["comparador"]};
+const solapaDe = id => Object.keys(SOLAPAS).find(k=>SOLAPAS[k].includes(id)) || "industria";
+let SOLAPA=null;
+function mostrarSolapa(k, arriba=true){
+  if(!SOLAPAS[k]) k="industria";
+  const cambio = k!==SOLAPA; SOLAPA=k;
+  document.querySelectorAll("section.bloque").forEach(sec=>{ sec.hidden = !SOLAPAS[k].includes(sec.id); });
+  document.querySelectorAll(".saltos a").forEach(a=>a.classList.toggle("on", a.getAttribute("href")==="#"+k));
+  try{ history.replaceState(null,"",location.pathname+location.search+"#"+k); }catch(e){}
+  if(cambio) dispatchEvent(new Event("resize"));          // los gráficos que miden el ancho se vuelven a dibujar
+  if(arriba){ const cab=$("#cabeza"); const top=cab ? cab.offsetTop : 0; if(scrollY>top) scrollTo({top, behavior:"auto"}); }
+}
 (function(){
   const cab=$("#cabeza"); if(!cab) return;
   const navh=()=>{ const n=document.getElementById("bnav"), r=document.documentElement.style; r.setProperty("--navh",(n?n.offsetHeight:0)+"px"); r.setProperty("--cabh",cab.offsetHeight+"px"); };
   navh(); setTimeout(navh,600); addEventListener("resize",navh);
-  const links=[...document.querySelectorAll(".saltos a")], secs=links.map(a=>document.querySelector(a.getAttribute("href"))).filter(Boolean);
-  let t=false;
-  const mirar=()=>{ t=false; const y=scrollY; 
-    const lim=cab.getBoundingClientRect().bottom+30; let act=null; secs.forEach(s=>{ if(s.getBoundingClientRect().top<=lim) act=s.id; });
-    links.forEach(a=>a.classList.toggle("on", a.getAttribute("href")==="#"+act)); };
-  addEventListener("scroll",()=>{ if(!t){ t=true; requestAnimationFrame(mirar); } },{passive:true}); mirar();
+  document.querySelector(".saltos").addEventListener("click", e=>{ const a=e.target.closest("a[href^='#']"); if(!a) return; e.preventDefault(); mostrarSolapa(a.getAttribute("href").slice(1)); });
+  // si algo de la página lleva a otra sección (p. ej. tocar una gestora abre el buscador), se cambia de solapa
+  const orig=Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView=function(...args){ const sec=this.closest&&this.closest("section.bloque"); if(sec&&sec.hidden) mostrarSolapa(solapaDe(sec.id), false); return orig.apply(this,args); };
+  addEventListener("hashchange",()=>{ const k=location.hash.slice(1); if(k&&k!==SOLAPA) mostrarSolapa(solapaDe(k)); });
+  const ini=location.hash.slice(1); mostrarSolapa(ini ? solapaDe(ini) : (new URLSearchParams(location.search).get("comparar") ? "comparador" : "industria"), false);
 })();
 
 async function todo(){
