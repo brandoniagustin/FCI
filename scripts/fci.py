@@ -249,7 +249,9 @@ def rellenar_historia(presupuesto=360):
     Usa la última versión publicada de cada día. Va de a tandas: cada corrida suma los días que entran en el presupuesto."""
     import time
     t0 = time.time()
-    hechos = {q["fecha"] for q in leer("historia.json", {"puntos": []}).get("puntos", [])}
+    def sano(q):   # un día con algún total negativo vino con errores: se vuelve a cargar
+        return all(v >= 0 for v in (q.get("por_moneda") or {}).values()) and all(t.get("pn", 0) >= 0 for t in (q.get("por_tipo") or {}).values())
+    hechos = {q["fecha"] for q in leer("historia.json", {"puntos": []}).get("puntos", []) if sano(q)}
     s = cnv_sesion()
     vistos, pend = set(), []
     for fecha, url in cnv_lista(s):
@@ -328,6 +330,10 @@ def main():
 def registrar_dia(fechas, fondos, actual=True):
     """actual=True: escribe fondos.json, la foto y el punto del historial. actual=False (revisión de un día anterior):
     solo la foto y el punto del historial de esa fecha."""
+    malas = [f for f in fondos if f["pn_pesos"] < 0 or (f.get("pn_ant_pesos") or 0) < 0]
+    if malas:   # la planilla trae a veces clases con patrimonio negativo (error de carga de la gestora): se descartan ese día
+        print(f"Descartadas {len(malas)} clases con patrimonio negativo: " + ", ".join(f["nombre"] for f in malas[:5]))
+        fondos = [f for f in fondos if f not in malas]
     fecha = fecha_de(fondos)
     ant = fecha_corta(fechas.get("anterior"))
     mes = fecha_corta(fechas.get("mes"))
