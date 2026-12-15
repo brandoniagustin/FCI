@@ -11,34 +11,26 @@
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
   a{color:inherit}
-  header{position:relative;padding:30px 28px 20px;border-bottom:1px solid var(--line);text-align:center;
+  header{position:relative;padding:12px 28px 10px;border-bottom:1px solid var(--line);text-align:center;
     background:radial-gradient(ellipse at 50% 0%,rgba(116,172,223,.14),transparent 65%)}
   header .titulo{display:flex;flex-direction:column;align-items:center}
   h1{margin:0;display:flex;flex-direction:column;align-items:center;font-weight:400}
-  h1 .t-k{font-family:"Crimson Text",Georgia,serif;font-style:italic;font-weight:600;font-size:26px;color:#74acdf;letter-spacing:.02em}
-  h1 .t-m{font-family:Inter,system-ui,sans-serif;font-weight:900;font-size:56px;letter-spacing:-.02em;line-height:1;color:#fff}
-  h1 .t-s{font-family:Inter,system-ui,sans-serif;font-weight:300;font-size:22px;letter-spacing:.5em;margin:6px 0 0 .5em;color:#74acdf}
-  header .bandera{display:flex;width:150px;height:5px;margin-top:12px;border-radius:3px;overflow:hidden}
+  h1 .t-k{font-family:"Crimson Text",Georgia,serif;font-style:italic;font-weight:600;font-size:18px;color:#74acdf;letter-spacing:.02em}
+  h1 .t-m{font-family:Inter,system-ui,sans-serif;font-weight:900;font-size:34px;letter-spacing:-.01em;line-height:1.05;color:#fff}
+  h1 .t-fila{display:flex;align-items:baseline;gap:12px}
+  h1 .t-s{font-family:Inter,system-ui,sans-serif;font-weight:300;font-size:15px;letter-spacing:.5em;margin:4px 0 0 .5em;color:#74acdf}
+  header .bandera{display:flex;width:120px;height:4px;margin-top:8px;border-radius:3px;overflow:hidden}
   header .bandera b{flex:1;background:#74acdf} header .bandera b:nth-child(2){background:#fff}
-  header .hora{color:var(--mut);font-size:13px;text-align:right;margin-top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+  header .hora{color:var(--mut);font-size:12.5px;text-align:right;position:absolute;right:28px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-end;gap:2px}
   header .hora b{color:var(--txt)} header .hora .fuente{font-size:12px;font-style:italic}
   .saltos{display:flex;gap:8px;padding:14px 28px 0;flex-wrap:wrap;justify-content:center}
   .saltos a{padding:6px 12px;border:1px solid var(--line);border-radius:999px;font-size:13px;text-decoration:none;color:var(--mut)}
   .saltos a:hover{color:var(--txt);border-color:var(--acc)}
   .cabeza{position:sticky;top:var(--navh,45px);z-index:40;background:var(--bg);box-shadow:0 1px 0 var(--line)}
-  .cabeza header,.cabeza h1 span,.cabeza .bandera,.cabeza .hora,.cabeza .saltos{transition:all .22s ease}
-  .cabeza .saltos{padding-bottom:12px}
+  .cabeza .saltos{padding-top:8px;padding-bottom:9px} .cabeza .saltos a{padding:4px 11px;font-size:12.5px}
   .saltos a.on{color:#0d1117;background:#74acdf;border-color:#74acdf;font-weight:600}
-  .cabeza.compacta header{padding:8px 28px 6px;display:flex;align-items:center;justify-content:center;position:relative}
-  .cabeza.compacta h1{flex-direction:row;align-items:baseline;gap:8px}
-  .cabeza.compacta h1 .t-k{font-size:15px} .cabeza.compacta h1 .t-m{font-size:20px;letter-spacing:0} .cabeza.compacta h1 .t-s{font-size:20px;font-weight:900;letter-spacing:0;margin:0;color:#fff}
-  .cabeza.compacta .bandera{display:none}
-  .cabeza.compacta .hora{position:absolute;right:28px;top:50%;transform:translateY(-50%);margin:0;flex-direction:row;gap:10px;font-size:12px}
-  .cabeza.compacta .hora #fecha-sub,.cabeza.compacta .hora .fuente{display:none}
-  .cabeza.compacta .saltos{padding-top:6px;padding-bottom:8px} .cabeza.compacta .saltos a{padding:4px 11px;font-size:12.5px}
-  section.bloque{scroll-margin-top:calc(var(--navh,45px) + 100px)}
-  @media (max-width:1000px){ .cabeza.compacta h1 .t-k{display:none} .cabeza.compacta h1 .t-m,.cabeza.compacta h1 .t-s{font-size:15px} .cabeza.compacta .hora{display:none}
-    .cabeza .saltos{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none} }
+  section.bloque{scroll-margin-top:calc(var(--navh,45px) + var(--cabh,140px) + 10px)}
+  @media (max-width:1000px){ .cabeza .saltos{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none} }
 
   section.bloque{padding:18px 28px 6px}
   h2.sec{display:flex;align-items:center;gap:10px;margin:6px 0 14px;font-size:15px;letter-spacing:1px;text-transform:uppercase}
@@ -214,7 +206,7 @@
   .vacio{color:var(--mut);font-size:13px;padding:10px 0}
   footer{color:var(--mut);font-size:12px;padding:16px 28px 28px;line-height:1.6}
   @media (max-width:1000px){ .grid2{grid-template-columns:1fr} .kpis{grid-template-columns:repeat(2,1fr)} section.bloque,.saltos{padding-left:16px;padding-right:16px}
-    header{padding:22px 16px 14px} h1 .t-m{font-size:34px} h1 .t-k{font-size:19px} h1 .t-s{font-size:15px;letter-spacing:.35em} header .hora{align-items:center;text-align:center} .barras .fila{grid-template-columns:110px minmax(0,1fr) 90px 60px} .barras .fila div:nth-child(5){display:none}
+    header{padding:8px 16px 6px} h1 .t-m{font-size:22px} h1 .t-s{font-size:11px;letter-spacing:.35em} h1 .t-k{font-size:14px} header .bandera{margin-top:5px} header .hora{display:none} .barras .fila{grid-template-columns:110px minmax(0,1fr) 90px 60px} .barras .fila div:nth-child(5){display:none}
     .rk{grid-template-columns:20px minmax(0,1fr) 90px 60px} footer{padding:16px} }
 </style>
 </head>
@@ -225,7 +217,7 @@
     <i class="bandera"><b></b><b></b><b></b></i></div>
   <div class="hora"><span>Datos al <b id="fecha">—</b></span><span id="fecha-sub" class="chico"></span><span class="fuente">fuente: página web de la CAFCI</span></div>
 </header>
-<nav class="saltos"><a href="#industria">🏛️ Industria</a><a href="#flujos">💸 Flujos</a><a href="#gestoras">🏢 Gestoras</a><a href="#depositarias">🏦 Depositarias</a><a href="#mm">💵 Money market</a><a href="#nuevos">🆕 Nuevos</a><a href="#ranking">🏆 Rankings</a><a href="#carteras">📊 Carteras</a><a href="#buscador">🔎 Buscador</a><a href="#comparador">⚖️ Comparador</a></nav>
+<nav class="saltos"><a href="#industria">🏛️ Industria</a><a href="#cartera-ind">🧺 Cartera</a><a href="#flujos">💸 Flujos</a><a href="#gestoras">🏢 Gestoras</a><a href="#depositarias">🏦 Depositarias</a><a href="#mm">💵 Money market</a><a href="#nuevos">🆕 Nuevos</a><a href="#ranking">🏆 Rankings</a><a href="#carteras">📊 Carteras</a><a href="#buscador">🔎 Buscador</a><a href="#comparador">⚖️ Comparador</a></nav>
 </div>
 
 <section class="bloque" id="industria">
@@ -235,6 +227,19 @@
   <div class="pat-fila2">
     <div class="card"><h3 id="pat-evo-tit">Evolución del patrimonio</h3><div id="pat-evo"></div></div>
     <div class="card"><h3 id="pat-tipo-tit">Por tipo de fondo</h3><div id="pat-tipo"></div></div>
+  </div>
+</section>
+
+<section class="bloque" id="cartera-ind">
+  <h2 class="sec">🧺 La industria como un solo FCI <small>todas las carteras sumadas, ponderadas por el patrimonio de cada fondo</small><span class="al" id="al-cartera-ind"></span></h2>
+  <div class="card" id="cc-card"><h3>Cartera consolidada <span class="der mut chico" id="cc-pie"></span></h3>
+    <div class="filtros" id="cc-f" style="margin:2px 0 12px"><button class="chip on" data-m="">Todos los fondos</button><button class="chip" data-m="ARS">Fondos en pesos</button><button class="chip" data-m="USD">Fondos en dólares</button>
+      <span class="sep"></span><select id="cc-tipo"><option value="">Todos los tipos</option></select></div>
+    <div class="uf-kpis" id="cc-kpis"></div>
+    <div class="cc-fila"><div><div class="cc-miga" id="cc-miga"></div><div class="cc-tm" id="cc-tm"></div>
+      <div class="mut chico" style="margin-top:6px">Tocá una categoría (en la dona o en la lista) para desplegar de qué se compone; tocá un activo para ver qué fondos lo tienen.</div></div>
+</div>
+    <div class="tip cc-tip" id="cc-tip" hidden></div>
   </div>
 </section>
 
@@ -322,16 +327,7 @@
 
 <section class="bloque" id="carteras">
   <h2 class="sec">📊 Carteras <small>principales activos que informa cada fondo a la CAFCI, en % de su patrimonio · se ponderan por el patrimonio de cada fondo</small><span class="al" id="al-carteras"></span></h2>
-  <div class="card" id="cc-card"><h3>La industria como un solo FCI: cartera consolidada <span class="der mut chico" id="cc-pie"></span></h3>
-    <div class="filtros" id="cc-f" style="margin:2px 0 12px"><button class="chip on" data-m="">Todos los fondos</button><button class="chip" data-m="ARS">Fondos en pesos</button><button class="chip" data-m="USD">Fondos en dólares</button>
-      <span class="sep"></span><select id="cc-tipo"><option value="">Todos los tipos</option></select></div>
-    <div class="uf-kpis" id="cc-kpis"></div>
-    <div class="cc-fila"><div><div class="cc-miga" id="cc-miga"></div><div class="cc-tm" id="cc-tm"></div>
-      <div class="mut chico" style="margin-top:6px">Tocá una categoría (en la dona o en la lista) para desplegar de qué se compone; tocá un activo para ver qué fondos lo tienen.</div></div>
-</div>
-    <div class="tip cc-tip" id="cc-tip" hidden></div>
-  </div>
-  <div class="card" style="margin-top:18px"><h3>Composición por tipo de fondo <span class="der mut chico" id="cp-pie"></span></h3><div id="cp"></div></div>
+  <div class="card"><h3>Composición por tipo de fondo <span class="der mut chico" id="cp-pie"></span></h3><div id="cp"></div></div>
   <div class="grid2" style="margin-top:18px">
     <div class="card"><h3>Activos más tenidos por la industria <span class="der"><select id="ta-cat"></select></span></h3><div class="scroll ta-caja"><table id="ta"></table></div><div class="pag" id="ta-pag"></div></div>
     <div class="card"><h3>¿Qué fondos tienen…?</h3>
@@ -579,6 +575,7 @@ function carteraConsolidada(){
 function carteras(){
   const sct=$("#cc-tipo"); if(sct && sct.options.length<2) sct.innerHTML=`<option value="">Todos los tipos</option>`+[...new Set(F.map(f=>f.tipo))].sort().map(t=>`<option>${t}</option>`).join("");
   carteraConsolidada();
+  if($("#al-cartera-ind")&&$("#al-carteras")) $("#al-cartera-ind").innerHTML = "carteras: "+$("#al-carteras").innerHTML;
   const PF=pnPorFondo();
   // composición por tipo de fondo
   const porTipo={}, cubierto={}, totTipo={};
@@ -1174,11 +1171,11 @@ $("#nv-ord").addEventListener("click", e=>{ const b=e.target.closest("button[dat
 // ---------------- cabecera fija: se achica al bajar y marca la sección en la que estás
 (function(){
   const cab=$("#cabeza"); if(!cab) return;
-  const navh=()=>{ const n=document.getElementById("bnav"); document.documentElement.style.setProperty("--navh",(n?n.offsetHeight:0)+"px"); };
+  const navh=()=>{ const n=document.getElementById("bnav"), r=document.documentElement.style; r.setProperty("--navh",(n?n.offsetHeight:0)+"px"); r.setProperty("--cabh",cab.offsetHeight+"px"); };
   navh(); setTimeout(navh,600); addEventListener("resize",navh);
   const links=[...document.querySelectorAll(".saltos a")], secs=links.map(a=>document.querySelector(a.getAttribute("href"))).filter(Boolean);
   let t=false;
-  const mirar=()=>{ t=false; const y=scrollY; cab.classList.toggle("compacta", y>(cab.classList.contains("compacta")?40:120));
+  const mirar=()=>{ t=false; const y=scrollY; 
     const lim=cab.getBoundingClientRect().bottom+30; let act=null; secs.forEach(s=>{ if(s.getBoundingClientRect().top<=lim) act=s.id; });
     links.forEach(a=>a.classList.toggle("on", a.getAttribute("href")==="#"+act)); };
   addEventListener("scroll",()=>{ if(!t){ t=true; requestAnimationFrame(mirar); } },{passive:true}); mirar();
