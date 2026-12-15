@@ -188,6 +188,10 @@
   #industria h2.sec,#cartera-ind h2.sec{font-size:24px;font-weight:800;letter-spacing:.06em;color:#fff;margin:10px 0 18px;padding:2px 0 2px 14px;border-left:4px solid #74acdf;row-gap:4px}
   #industria h2.sec small,#cartera-ind h2.sec small{flex-basis:100%;order:3;font-size:13px;color:var(--mut)}
   #cartera-ind{margin-top:10px}
+  .hist{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:8px 12px;border:1px dashed var(--line);border-radius:10px;font-size:13px;color:var(--mut)}
+  .hist input[type=date]{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font:inherit;color-scheme:dark}
+  .hist .chip{padding:3px 10px} .hist-n{margin-left:auto;color:#74acdf} .hist-n b{color:#fff}
+  body.modo-hist .hist{border-style:solid;border-color:#74acdf;background:rgba(116,172,223,.08)}
   h2.sec .tf{color:#74acdf;font-weight:800;letter-spacing:.04em;text-transform:none;white-space:nowrap}
   h2.sec .tf:empty{display:none}
 
@@ -234,6 +238,9 @@
 </div>
 
 <section class="bloque" id="industria">
+  <div class="hist" id="hist"><span class="hist-l">📅 Consultar otra fecha</span>
+    <input type="date" id="hist-f"><button class="chip" id="hist-prev" title="Día hábil anterior">‹</button><button class="chip" id="hist-next" title="Día hábil siguiente">›</button>
+    <button class="chip" id="hist-hoy" hidden>Volver a la última fecha</button><span class="hist-n" id="hist-n"></span></div>
   <h2 class="sec">🏛️ Patrimonio de la industria <span class="tf" id="tf-ind"></span><small>en pesos; los fondos en dólares se pasan al tipo de cambio que informa la CAFCI</small><span class="al" id="al-industria"></span></h2>
   <h3 class="nivel" style="margin-top:4px">Patrimonio por moneda del fondo <span class="mut chico">tocá una moneda para ver sus tipos de fondo · la variación de los fondos en dólares es en dólares, sin el efecto del tipo de cambio</span></h3>
   <div class="pat-mon" id="pat-mon"></div>
@@ -436,6 +443,8 @@ const honTxt = f => f.hon_max!=null && f.hon_max!==f.honorarios ? `${nf(f.honora
 
 // ---- carteras
 let CART={clase_a_fondo:{},fondos:{}};
+let IND=null;   // consulta histórica de la solapa Industria: {fecha, F, p, cart}
+const filasInd = () => IND ? IND.F : F;
 const CATC={"Plazo fijo":"#5b9cf0","Cuentas a la vista":"#3cc4c9","Cauciones":"#4fb38a","Cheques y pagarés":"#8fb339","Fideicomisos financieros":"#a0785a",
   "Otros FCI":"#6b7a8c","CEDEARs":"#ee7fac","Obligaciones negociables":"#e08a3c","Bonos del Tesoro de EE.UU.":"#9887ef","Deuda del exterior":"#6a4ce2",
   "Provinciales y municipales":"#c97fb3","BOPREAL":"#f2a600","Duales":"#d6a84b","Tasa fija (Lecap/Boncap)":"#257de0","CER":"#2fbf71","Dólar linked":"#f47230",
@@ -474,7 +483,7 @@ function opcionesBench(sel){
   sel.innerHTML = `<option value="">Todos los benchmarks</option>` + Object.keys(cnt).sort((a,b)=>(a==="No registrado")-(b==="No registrado")||(a==="Otro")-(b==="Otro")||a.localeCompare(b)).map(n=>`<option>${esc(n)}</option>`).join("");
 }
 // patrimonio en pesos por fondo (suma de clases)
-function pnPorFondo(){ const m={}; F.forEach(f=>{ const fid=CART.clase_a_fondo[String(f.id)]; if(fid==null) return; const e=m[fid]=m[fid]||{pn:0,tipo:f.tipo,fondo:f.fondo,gerente:f.gerente,moneda:f.moneda}; e.pn+=f.pn_pesos; }); return m; }
+function pnPorFondo(FF=F, CC=CART){ const m={}; FF.forEach(f=>{ const fid=CC.clase_a_fondo[String(f.id)]; if(fid==null) return; const e=m[fid]=m[fid]||{pn:0,tipo:f.tipo,fondo:f.fondo,gerente:f.gerente,moneda:f.moneda}; e.pn+=f.pn_pesos; }); return m; }
 
 // ---------------- la industria como un solo FCI: cartera consolidada
 let ccMon="", ccCat=null;
@@ -492,11 +501,13 @@ function squarify(items, x, y, w, h){   // items: [{v,...}] ordenados de mayor a
   return out;
 }
 function consolidada(){
-  const PF=pnPorFondo(), tp=$("#cc-tipo").value;
+  const CC = IND ? IND.cart : CART;
+  if(!CC) return {tot:{pn:0,cub:0}, A:[], C:[]};
+  const PF=pnPorFondo(filasInd(), CC), tp=$("#cc-tipo").value;
   const tot={pn:0,cub:0}, A={}, C={};
   for(const [fid,e] of Object.entries(PF)){
     if(ccMon && (ccMon==="ARS"?e.moneda!=="ARS":e.moneda==="ARS")) continue; if(tp && e.tipo!==tp) continue;
-    tot.pn+=e.pn; const c=CART.fondos[fid]; if(!c||!c.items||!c.items.length) continue; tot.cub+=e.pn;
+    tot.pn+=e.pn; const c=CC.fondos[fid]; if(!c||!c.items||!c.items.length) continue; tot.cub+=e.pn;
     c.items.forEach(([n,p,k,t])=>{ const v=e.pn*p/100; if(v<=0) return; const key=k+"|"+(t||n); const a=A[key]=A[key]||{n,k,t,v:0,fondos:0}; a.v+=v; a.fondos++; C[k]=(C[k]||0)+v; });
   }
   return {tot, A:Object.values(A).sort((a,b)=>b.v-a.v), C:Object.entries(C).sort((a,b)=>(a[0]==="Resto y otros")-(b[0]==="Resto y otros")||b[1]-a[1])};
@@ -543,12 +554,12 @@ function ccBarras(C,T){
 function carteraConsolidada(){
   const box=$("#cc-tm"); if(!box) return;
   const {tot, A, C}=consolidada(), T=C.reduce((a,b)=>a+b[1],0);
-  if(!T){ box.innerHTML=`<div class="vacio">Sin carteras cargadas para este filtro.</div>`; $("#cc-kpis").innerHTML="";  return; }
+  if(!T){ box.innerHTML = IND && !IND.cart ? `<div class="vacio">No hay carteras guardadas para ${fd(IND.fecha)}. La composición se empezó a guardar mes a mes en ${CART_DESDE?fd(CART_DESDE+"-01").replace(/^1 /,""):"diciembre de 2026"}; para fechas anteriores sólo está el patrimonio.</div>` : `<div class="vacio">Sin carteras cargadas para este filtro.</div>`; $("#cc-kpis").innerHTML="";  return; }
   const LIQ=["Plazo fijo","Cuentas a la vista","Cauciones"], liq=C.filter(([k])=>LIQ.includes(k)).reduce((a,b)=>a+b[1],0);
   const sinLiq=A.filter(a=>!LIQ.includes(a.k)&&a.k!=="Resto y otros"), t10=sinLiq.slice(0,10).reduce((a,b)=>a+b.v,0);
   $("#cc-pie").textContent = `carteras de fondos que suman el ${nf(tot.cub/tot.pn*100,0)}% del patrimonio`;
   const kp=(n,v,sub)=>`<div><span>${n}</span><b>${v}</b><small>${sub}</small></div>`;
-  $("#cc-kpis").innerHTML = kp("Patrimonio del “fondo”", bill(T), `${nf(Object.keys(pnPorFondo()).length?A.length:0)} activos distintos`)
+  $("#cc-kpis").innerHTML = kp("Patrimonio del “fondo”", bill(T), `${nf(A.length)} activos distintos`)
     + kp("Liquidez", nf(liq/T*100,1)+"%", "plazos fijos, cuentas y cauciones")
     + kp("Categoría principal", esc(C[0][0]), `${nf(C[0][1]/T*100,1)}% de la cartera`);
   // ---- gráfico consolidado por categoría
@@ -589,7 +600,7 @@ function carteraConsolidada(){
 function carteras(){
   const sct=$("#cc-tipo"); if(sct && sct.options.length<2) sct.innerHTML=`<option value="">Todos los tipos</option>`+[...new Set(F.map(f=>f.tipo))].sort().map(t=>`<option>${t}</option>`).join("");
   carteraConsolidada();
-  if($("#al-cartera-ind")&&$("#al-carteras")) $("#al-cartera-ind").innerHTML = "carteras: "+$("#al-carteras").innerHTML;
+  if($("#al-cartera-ind")&&$("#al-carteras")&&!IND){ $("#al-cartera-ind").innerHTML = "carteras: "+$("#al-carteras").innerHTML; window.__alCart=$("#al-cartera-ind").innerHTML; window.__tfCart=$("#tf-cart")?$("#tf-cart").textContent:""; }
   const PF=pnPorFondo();
   // composición por tipo de fondo
   const porTipo={}, cubierto={}, totTipo={};
@@ -727,7 +738,7 @@ $("#ge-t").addEventListener("click", e=>{ const tr=e.target.closest("tr.ge"); if
 // ---------------- industria
 let patMon="";
 function industria(){
-  const p = H.at(-1); if(!p||!F.length){ $("#pat-mon").innerHTML=`<div class="vacio">Sin datos todavía.</div>`; return; }
+  const F = filasInd(), p = IND ? IND.p : H.at(-1); if(!p||!F.length){ $("#pat-mon").innerHTML=`<div class="vacio">Sin datos todavía.</div>`; return; }
   const NOMM={"ARS":"Pesos","USD":"Dólares","USD billete":"Dólares billete"}, COLM={"ARS":"#c9d1d9","USD":"#3fb950","USD billete":"#e3b341"};
   const tot=F.reduce((a,f)=>a+(f.pn_pesos||0),0);
   const fxF = f => f.moneda==="ARS" ? 1 : (f.pn>0 ? f.pn_pesos/f.pn : null);
@@ -779,13 +790,14 @@ function evolucion(){
   const NM=["","ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
   const col = !patMon ? "var(--acc)" : patMon==="ARS" ? "#c9d1d9" : "#3fb950";
   const ini=P[0], fin=P.at(-1), vA=(fin.v/ini.v-1)*100, mx=P.reduce((a,b)=>b.v>a.v?b:a), mn=P.reduce((a,b)=>b.v<a.v?b:a);
-  box.innerHTML = `<div class="evo-res"><span>Hoy <b>${bill(fin.v)}</b></span><span>En el año <b class="${vA>=0?"up":"down"}">${pct(vA)}</b></span><span>Máximo ${bill(mx.v)} <span class="mut">(${fdc(mx.f)})</span></span></div>
+  box.innerHTML = `<div class="evo-res">${IND&&P.find(q=>q.f===IND.fecha)?`<span style="color:#74acdf">Al ${fdc(IND.fecha)} <b>${bill(P.find(q=>q.f===IND.fecha).v)}</b></span>`:""}<span>Última <b>${bill(fin.v)}</b></span><span>En el año <b class="${vA>=0?"up":"down"}">${pct(vA)}</b></span><span>Máximo ${bill(mx.v)} <span class="mut">(${fdc(mx.f)})</span></span></div>
    <div class="evo" style="position:relative"><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Evolución del patrimonio">
     <defs><linearGradient id="evg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
     ${ticks.map(v=>`<line x1="${m.l}" x2="${W-m.r}" y1="${ys(v).toFixed(1)}" y2="${ys(v).toFixed(1)}" stroke="#212935"/><text x="${m.l-6}" y="${(ys(v)+3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="#8b96a5">${nf(v/1e12,0)}</text>`).join("")}
     ${meses.filter((x,j)=>meses.length<=8||j%2===0).map(([i,mm_])=>`<text x="${xs(i).toFixed(1)}" y="${Hh-6}" font-size="10" fill="#8b96a5">${NM[+mm_]}</text>`).join("")}
     <path d="${area}" fill="url(#evg)"/><path d="${linea}" fill="none" stroke="${col}" stroke-width="2"/>
     <circle cx="${xs(P.length-1).toFixed(1)}" cy="${ys(fin.v).toFixed(1)}" r="3.5" fill="${col}"/>
+    ${(()=>{ if(!IND) return ""; const i=P.findIndex(q=>q.f===IND.fecha); if(i<0) return ""; return `<line x1="${xs(i).toFixed(1)}" x2="${xs(i).toFixed(1)}" y1="${m.t}" y2="${Hh-m.b}" stroke="#74acdf" stroke-width="1.5"/><circle cx="${xs(i).toFixed(1)}" cy="${ys(P[i].v).toFixed(1)}" r="5" fill="#74acdf" stroke="#0d1117" stroke-width="2"/>`; })()}
     <line id="evo-cur" x1="0" x2="0" y1="${m.t}" y2="${Hh-m.b}" stroke="#8b96a5" stroke-dasharray="3 3" visibility="hidden"/>
     <rect x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${Hh-m.t-m.b}" fill="transparent" id="evo-hit"/>
    </svg><div class="tip" id="evo-tip" hidden></div></div>
@@ -793,7 +805,8 @@ function evolucion(){
   const svg=box.querySelector("svg"), hit=$("#evo-hit"), cur=$("#evo-cur"), tip=$("#evo-tip");
   hit.onmousemove=e=>{ const r=svg.getBoundingClientRect(), x=(e.clientX-r.left)/r.width*W; const i=Math.max(0,Math.min(P.length-1,Math.round((x-m.l)/(W-m.l-m.r)*(P.length-1)))); const p=P[i];
     cur.setAttribute("x1",xs(i)); cur.setAttribute("x2",xs(i)); cur.setAttribute("visibility","visible");
-    tip.hidden=false; tip.style.left=(xs(i)/W*r.width)+"px"; tip.style.top=(ys(p.v)/Hh*r.height)+"px"; tip.innerHTML=`${fd(p.f)} · <b>${bill(p.v)}</b>`; };
+    tip.hidden=false; tip.style.left=(xs(i)/W*r.width)+"px"; tip.style.top=(ys(p.v)/Hh*r.height)+"px"; tip.innerHTML=`${fd(p.f)} · <b>${bill(p.v)}</b><div class="mut chico">tocá para ver ese día</div>`; };
+  hit.style.cursor="pointer"; hit.onclick=e=>{ const r=svg.getBoundingClientRect(), x=(e.clientX-r.left)/r.width*W; const i=Math.max(0,Math.min(P.length-1,Math.round((x-m.l)/(W-m.l-m.r)*(P.length-1)))); irFecha(P[i].f); };
   hit.onmouseleave=()=>{ cur.setAttribute("visibility","hidden"); tip.hidden=true; };
 }
 $("#pat-mon").addEventListener("click", e=>{ const b=e.target.closest("button[data-m]"); if(!b) return; patMon=b.dataset.m; industria(); evolucion(); });
@@ -1099,7 +1112,7 @@ function fechas(){
   // carteras: cada fondo informa la suya; se muestra la fecha más común y el rango
   const fs = Object.values(CART.fondos||{}).map(v=>v.fecha).filter(Boolean).sort();
   if(fs.length){ const c={}; fs.forEach(f=>c[f]=(c[f]||0)+1); const moda=Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0];
-    if($("#tf-cart")) $("#tf-cart").textContent = "al " + fd(moda);
+    if($("#tf-cart")) $("#tf-cart").textContent = window.__tfCart = "al " + fd(moda);
     $("#al-carteras").innerHTML = `mayoría al <b>${fd(moda)}</b> · ${nf(c[moda]/fs.length*100,0)}% de los fondos${fs[0]!==fs.at(-1)?` · la más vieja del ${fd(fs[0])}`:""}`; }
   else $("#al-carteras").innerHTML = "sin carteras cargadas todavía";
 }
@@ -1185,6 +1198,49 @@ function nuevos(){
 $("#nv-per").addEventListener("click", e=>{ const b=e.target.closest("button[data-p]"); if(b){ nvPer=b.dataset.p; nvN=25; nuevos(); } });
 $("#nv-ord").addEventListener("click", e=>{ const b=e.target.closest("button[data-o]"); if(b){ nvOrd=b.dataset.o; nuevos(); } });
 
+
+// ---------------- solapa Industria: consulta histórica por fecha
+let CART_DESDE="2026-12";   // primer mes con carteras guardadas en data/historico/carteras
+async function bajarGz(ruta){
+  const r=await fetch(ruta+"?t="+Date.now()); if(!r.ok) return null;
+  const rd=r.body.pipeThrough(new DecompressionStream("gzip")).getReader(); const ch=[];
+  for(;;){ const {done,value}=await rd.read(); if(done) break; ch.push(value); }
+  return JSON.parse(new TextDecoder().decode(await new Blob(ch).arrayBuffer()));
+}
+async function fotoDe(fecha){
+  const d=await bajarGz(`data/historico/${fecha.slice(0,4)}/${fecha}.json.gz`); if(!d) return null;
+  const T={fondo:d.fondos||[], tipo:d.tipos||[], gerente:d.gerentes||[], depositaria:d.depositarias||[]};
+  return d.filas.map(x=>{ const f=Object.fromEntries(d.claves.map((k,i)=>[k,x[i]])); for(const k in T) if(typeof f[k]==="number") f[k]=T[k][f[k]]; return f; });
+}
+const fechasHist = () => H.map(p=>p.fecha);
+function pintarFechasInd(){
+  const fecha = IND ? IND.fecha : (H.at(-1)||{}).fecha || META.fecha, p = IND ? IND.p : H.at(-1);
+  if($("#tf-ind")) $("#tf-ind").textContent = "al " + fd(fecha);
+  $("#al-industria").innerHTML = `al <b>${fd(fecha)}</b>${p&&p.anterior?" vs "+fdc(p.anterior):""}`;
+  if($("#tf-cart")){ if(IND) $("#tf-cart").textContent = IND.cart ? "al " + fd(IND.cartFecha||fecha) : "sin datos al " + fdc(fecha); else if(window.__tfCart) $("#tf-cart").textContent = window.__tfCart; }
+  if($("#al-cartera-ind")){ if(IND) $("#al-cartera-ind").innerHTML = IND.cart ? `carteras guardadas de <b>${IND.cartMes}</b> (último dato de ese mes)` : "sin carteras guardadas para esa fecha"; else if(window.__alCart) $("#al-cartera-ind").innerHTML = window.__alCart; }
+  document.body.classList.toggle("modo-hist", !!IND);
+  $("#hist-hoy").hidden = !IND;
+  $("#hist-n").innerHTML = IND ? `Estás viendo la industria <b>al ${fd(IND.fecha)}</b>` : "";
+  const fs=fechasHist(); $("#hist-f").min=fs[0]||""; $("#hist-f").max=fs.at(-1)||""; $("#hist-f").value=fecha||"";
+}
+async function irFecha(f){
+  const fs=fechasHist(); if(!fs.length) return;
+  if(!f || f>=fs.at(-1)){ IND=null; repintarInd(); return; }
+  const elegida = [...fs].reverse().find(x=>x<=f) || fs[0];         // fin de semana o feriado: el día hábil anterior con datos
+  $("#hist-n").textContent = "Cargando " + fd(elegida) + "…";
+  const FF = await fotoDe(elegida);
+  if(!FF){ $("#hist-n").textContent = `No encontré la foto del ${fd(elegida)}.`; return; }
+  const mes = elegida.slice(0,7); let cart=null;
+  if(!CART_DESDE || mes>=CART_DESDE){ cart = await bajarGz(`data/historico/carteras/${mes}.json.gz`); }
+  IND = {fecha:elegida, F:FF, p:H.find(q=>q.fecha===elegida), cart, cartMes: cart ? fd(mes+"-01").replace(/^1 /,"") : null};
+  repintarInd();
+}
+function repintarInd(){ pintarFechasInd(); industria(); evolucion(); carteraConsolidada(); }
+$("#hist-f").addEventListener("change", e=>irFecha(e.target.value));
+$("#hist-hoy").onclick=()=>irFecha(null);
+$("#hist-prev").onclick=()=>{ const fs=fechasHist(), cur=IND?IND.fecha:fs.at(-1), i=fs.indexOf(cur); if(i>0) irFecha(fs[i-1]); };
+$("#hist-next").onclick=()=>{ const fs=fechasHist(), cur=IND?IND.fecha:fs.at(-1), i=fs.indexOf(cur); if(i>=0&&i<fs.length-1) irFecha(fs[i+1]); };
 // ---------------- cabecera fija y solapas: cada botón muestra sólo sus secciones
 const SOLAPAS={industria:["industria","cartera-ind"], flujos:["flujos"], gestoras:["gestoras"], depositarias:["depositarias"], mm:["mm"],
   nuevos:["nuevos"], ranking:["ranking"], carteras:["carteras"], buscador:["buscador"], comparador:["comparador"]};
@@ -1243,6 +1299,7 @@ async function todo(){
   fechas();
   ["#ge-tipo","#de-tipo"].forEach(id=>$(id).innerHTML = `<option value="">Todos los tipos</option>`+[...new Set(F.map(f=>f.tipo))].sort().map(t=>`<option>${t}</option>`).join(""));
   industria(); evolucion(); flujos(); gestoras(); moneyMarket(); nuevos(); ranking(); carteras(); buscador(); comparador();
+  pintarFechasInd();
 }
 todo(); setInterval(todo, 30*60*1000);
 </script>
