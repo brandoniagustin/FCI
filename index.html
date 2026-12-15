@@ -4,16 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FCI · Fondos Comunes de Inversión · @brandoniagustin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@1,600&family=Inter:wght@300;900&display=swap" rel="stylesheet">
 <style>
   :root{--bg:#0d1117;--panel:#151b23;--panel2:#1b222c;--line:#2a333f;--txt:#e6edf3;--mut:#8b97a6;--up:#2fbf71;--down:#f0616d;--acc:#d6a84b}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
   a{color:inherit}
-  header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:22px 28px 18px;border-bottom:1px solid var(--line)}
-  h1{margin:0;font-size:24px;display:inline}
-  header .sub{color:var(--mut);font-size:14px;margin-left:10px}
-  header .hora{color:var(--mut);font-size:13px} header .hora b{color:var(--txt)}
-  .saltos{display:flex;gap:8px;padding:14px 28px 0;flex-wrap:wrap}
+  header{position:relative;padding:30px 28px 20px;border-bottom:1px solid var(--line);text-align:center;
+    background:radial-gradient(ellipse at 50% 0%,rgba(116,172,223,.14),transparent 65%)}
+  header .titulo{display:flex;flex-direction:column;align-items:center}
+  h1{margin:0;display:flex;flex-direction:column;align-items:center;font-weight:400}
+  h1 .t-k{font-family:"Crimson Text",Georgia,serif;font-style:italic;font-weight:600;font-size:26px;color:#74acdf;letter-spacing:.02em}
+  h1 .t-m{font-family:Inter,system-ui,sans-serif;font-weight:900;font-size:56px;letter-spacing:-.02em;line-height:1;color:#fff}
+  h1 .t-s{font-family:Inter,system-ui,sans-serif;font-weight:300;font-size:22px;letter-spacing:.5em;margin:6px 0 0 .5em;color:#74acdf}
+  header .bandera{display:flex;width:150px;height:5px;margin-top:12px;border-radius:3px;overflow:hidden}
+  header .bandera b{flex:1;background:#74acdf} header .bandera b:nth-child(2){background:#fff}
+  header .hora{color:var(--mut);font-size:13px;text-align:right;margin-top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+  header .hora b{color:var(--txt)} header .hora .fuente{font-size:12px;font-style:italic}
+  .saltos{display:flex;gap:8px;padding:14px 28px 0;flex-wrap:wrap;justify-content:center}
   .saltos a{padding:6px 12px;border:1px solid var(--line);border-radius:999px;font-size:13px;text-decoration:none;color:var(--mut)}
   .saltos a:hover{color:var(--txt);border-color:var(--acc)}
   section.bloque{padding:18px 28px 6px}
@@ -152,14 +161,15 @@
   .vacio{color:var(--mut);font-size:13px;padding:10px 0}
   footer{color:var(--mut);font-size:12px;padding:16px 28px 28px;line-height:1.6}
   @media (max-width:1000px){ .grid2{grid-template-columns:1fr} .kpis{grid-template-columns:repeat(2,1fr)} section.bloque,.saltos{padding-left:16px;padding-right:16px}
-    header{padding:18px 16px 14px} header .sub{display:block;margin:4px 0 0} .barras .fila{grid-template-columns:110px minmax(0,1fr) 90px 60px} .barras .fila div:nth-child(5){display:none}
+    header{padding:22px 16px 14px} h1 .t-m{font-size:34px} h1 .t-k{font-size:19px} h1 .t-s{font-size:15px;letter-spacing:.35em} header .hora{align-items:center;text-align:center} .barras .fila{grid-template-columns:110px minmax(0,1fr) 90px 60px} .barras .fila div:nth-child(5){display:none}
     .rk{grid-template-columns:20px minmax(0,1fr) 90px 60px} footer{padding:16px} }
 </style>
 </head>
 <body>
 <header>
-  <div><h1>Fondos Comunes de Inversión</h1><span class="sub">fuente: página web de la CAFCI</span></div>
-  <div class="hora">Datos al <b id="fecha">—</b><span id="fecha-sub" class="chico" style="display:block;text-align:right"></span></div>
+  <div class="titulo"><h1><span class="t-k">Mercado Argentino de</span><span class="t-m">FONDOS COMUNES</span><span class="t-s">DE INVERSIÓN</span></h1>
+    <i class="bandera"><b></b><b></b><b></b></i></div>
+  <div class="hora"><span>Datos al <b id="fecha">—</b></span><span id="fecha-sub" class="chico"></span><span class="fuente">fuente: página web de la CAFCI</span></div>
 </header>
 <nav class="saltos"><a href="#industria">🏛️ Industria</a><a href="#flujos">💸 Flujos</a><a href="#gestoras">🏢 Gestoras</a><a href="#depositarias">🏦 Depositarias</a><a href="#ranking">🏆 Rankings</a><a href="#carteras">📊 Carteras</a><a href="#buscador">🔎 Buscador</a><a href="#comparador">⚖️ Comparador</a></nav>
 
