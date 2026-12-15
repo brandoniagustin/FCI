@@ -81,6 +81,13 @@
   .pat-mon .var{display:block;font-size:12.5px;font-weight:600;margin-bottom:2px}
   .pat-mon .fl{display:block;font-size:12.5px;margin-bottom:4px;color:var(--mut)} .pat-mon .fl>span:first-child{font-weight:600}
   @media (max-width:1000px){ .pat-mon{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  .pat-fila2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:14px;margin-top:14px;align-items:stretch}
+  .pat-fila2>.card{margin:0}
+  #pat-tipo .torta{grid-template-columns:190px minmax(0,1fr);gap:16px} #pat-tipo .torta svg{width:190px;height:190px}
+  #pat-tipo .tleg .fila{font-size:12.5px}
+  .evo-res{display:flex;gap:18px;flex-wrap:wrap;margin:2px 0 8px;font-size:12.5px;color:var(--mut)} .evo-res b{font-size:15px;color:var(--txt)}
+  .evo svg{display:block;width:100%;height:auto} .evo .tip{position:absolute;pointer-events:none;background:#0d1117;border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12px;white-space:nowrap;transform:translate(-50%,-115%)}
+  @media (max-width:1000px){ .pat-fila2{grid-template-columns:1fr} }
   .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
   .kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
   .kpi > span{display:block;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.6px}
@@ -160,7 +167,10 @@
   <h2 class="sec">🏛️ Patrimonio de la industria <small>en pesos; los fondos en dólares se pasan al tipo de cambio que informa la CAFCI</small><span class="al" id="al-industria"></span></h2>
   <h3 class="nivel" style="margin-top:4px">Patrimonio por moneda del fondo <span class="mut chico">tocá una moneda para ver sus tipos de fondo · la variación de los fondos en dólares es en dólares, sin el efecto del tipo de cambio</span></h3>
   <div class="pat-mon" id="pat-mon"></div>
-  <div class="card" style="margin-top:18px"><h3 id="pat-tipo-tit">Por tipo de fondo</h3><div id="pat-tipo"></div></div>
+  <div class="pat-fila2">
+    <div class="card"><h3 id="pat-evo-tit">Evolución del patrimonio</h3><div id="pat-evo"></div></div>
+    <div class="card"><h3 id="pat-tipo-tit">Por tipo de fondo</h3><div id="pat-tipo"></div></div>
+  </div>
 </section>
 
 <section class="bloque" id="flujos">
@@ -492,8 +502,8 @@ function industria(){
   const COL=["#e3b341","#58a6ff","#3fb950","#f78166","#bc8cff","#39c5cf","#db61a2","#fb8f44","#c9d1d9","#a5d64c","#6e7681","#d2a8ff"];
   $("#pat-tipo-tit").innerHTML = `Por tipo de fondo <span class="der mut chico">${patMon?(patMon==="ARS"?"Pesos":"Dólares (incluye billete)")+" · ":""}${T.length} tipos</span>`;
   $("#pat-tipo").innerHTML = T.length ? `<div class="torta">${donaTipos(T,totB,COL)}
-    <div class="tleg"><div class="fila cab" style="grid-template-columns:minmax(0,1fr) 120px 80px 150px 80px ${patMon&&patMon!=="ARS"?"120px":""} 70px"><div>Tipo</div><div>Patrimonio</div><div>Día</div><div>Susc. / resc. netos</div><div>% ${patMon?"de la moneda":"del total"}</div>${patMon&&patMon!=="ARS"?"<div>En dólares</div>":""}<div>Fondos</div></div>` +
-    T.map(([k,t],i)=>`<div class="fila" style="grid-template-columns:minmax(0,1fr) 120px 80px 150px 80px ${patMon&&patMon!=="ARS"?"120px":""} 70px"><div><i class="pt" style="background:${COLOR[k]||COL[i%COL.length]}"></i>${k}</div>
+    <div class="tleg"><div class="fila cab" style="grid-template-columns:minmax(0,1fr) 100px 62px 140px 64px ${patMon&&patMon!=="ARS"?"100px":""} 50px"><div>Tipo</div><div>Patrimonio</div><div>Día</div><div>Susc. / resc. netos</div><div>% ${patMon?"de la moneda":"del total"}</div>${patMon&&patMon!=="ARS"?"<div>En dólares</div>":""}<div>Fondos</div></div>` +
+    T.map(([k,t],i)=>`<div class="fila" style="grid-template-columns:minmax(0,1fr) 100px 62px 140px 64px ${patMon&&patMon!=="ARS"?"100px":""} 50px"><div><i class="pt" style="background:${COLOR[k]||COL[i%COL.length]}"></i>${k}</div>
       <div>${bill(t.pn)}</div><div>${pct(vr(t.c,t.a))}</div><div>${netoCel(t, patMon==="USD")}</div><div>${nf(t.pn/totB*100,1)}%</div>${patMon&&patMon!=="ARS"?`<div>${usd(t.nat)}</div>`:""}<div>${nf(t.fondos.size)}</div></div>`).join("") + `</div></div>`
     : `<div class="vacio">Sin fondos.</div>`;
 }
@@ -502,7 +512,40 @@ const COLOR = {"Mercado de Dinero":"#3cc4c9","Renta Fija":"#5b9cf0","Renta Mixta
   "PyMes":"#8fb339","Infraestructura":"#a0785a","Fondos Cerrados":"#6b7a8c","ASG":"#4fb38a","RG900":"#c97fb3"};
 const mm = v => (v<0?"−":v>0?"+":"") + nf(Math.abs(v)/1e9, Math.abs(v)>=1e11?0:1);
 // flujos por tipo y moneda: del historial (bot) o, si todavía no está, calculado con las clases del día
-$("#pat-mon").addEventListener("click", e=>{ const b=e.target.closest("button[data-m]"); if(!b) return; patMon=b.dataset.m; industria(); });
+function evolucion(){
+  const box=$("#pat-evo"); if(!box) return;
+  const anio=(META.fecha||"").slice(0,4);
+  const val = p => !patMon ? p.total : patMon==="ARS" ? (p.por_moneda||{}).ARS : ((p.por_moneda||{}).USD||0)+((p.por_moneda||{})["USD billete"]||0);
+  const P=H.filter(p=>p.fecha>=anio+"-01-01").map(p=>({f:p.fecha,v:val(p)})).filter(p=>p.v>0);
+  $("#pat-evo-tit").innerHTML = `Evolución del patrimonio <span class="der mut chico">${patMon?(patMon==="ARS"?"Pesos":"Dólares")+" · ":""}desde el 1 de enero</span>`;
+  if(P.length<2){ box.innerHTML=`<div class="vacio">Todavía hay pocos días cargados para armar el gráfico.</div>`; return; }
+  const W=440, Hh=250, m={l:46,r:10,t:10,b:24}, xs=i=>m.l+i/(P.length-1)*(W-m.l-m.r);
+  const vs=P.map(p=>p.v), lo=Math.min(...vs), hi=Math.max(...vs), pad=(hi-lo)*0.08||hi*0.02, y0=lo-pad, y1=hi+pad, ys=v=>m.t+(1-(v-y0)/(y1-y0))*(Hh-m.t-m.b);
+  const linea=P.map((p,i)=>`${i?"L":"M"}${xs(i).toFixed(1)},${ys(p.v).toFixed(1)}`).join("");
+  const area=linea+`L${xs(P.length-1).toFixed(1)},${Hh-m.b}L${xs(0).toFixed(1)},${Hh-m.b}Z`;
+  const ticks=[0,1,2,3,4].map(k=>y0+(y1-y0)*k/4);
+  const meses=[]; let ult=""; P.forEach((p,i)=>{ const mm_=p.f.slice(5,7); if(mm_!==ult){ meses.push([i,mm_]); ult=mm_; } });
+  const NM=["","ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+  const col = !patMon ? "var(--acc)" : patMon==="ARS" ? "#c9d1d9" : "#3fb950";
+  const ini=P[0], fin=P.at(-1), vA=(fin.v/ini.v-1)*100, mx=P.reduce((a,b)=>b.v>a.v?b:a), mn=P.reduce((a,b)=>b.v<a.v?b:a);
+  box.innerHTML = `<div class="evo-res"><span>Hoy <b>${bill(fin.v)}</b></span><span>En el año <b class="${vA>=0?"up":"down"}">${pct(vA)}</b></span><span>Máximo ${bill(mx.v)} <span class="mut">(${fdc(mx.f)})</span></span></div>
+   <div class="evo" style="position:relative"><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Evolución del patrimonio">
+    <defs><linearGradient id="evg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+    ${ticks.map(v=>`<line x1="${m.l}" x2="${W-m.r}" y1="${ys(v).toFixed(1)}" y2="${ys(v).toFixed(1)}" stroke="#212935"/><text x="${m.l-6}" y="${(ys(v)+3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="#8b96a5">${nf(v/1e12,0)}</text>`).join("")}
+    ${meses.filter((x,j)=>meses.length<=8||j%2===0).map(([i,mm_])=>`<text x="${xs(i).toFixed(1)}" y="${Hh-6}" font-size="10" fill="#8b96a5">${NM[+mm_]}</text>`).join("")}
+    <path d="${area}" fill="url(#evg)"/><path d="${linea}" fill="none" stroke="${col}" stroke-width="2"/>
+    <circle cx="${xs(P.length-1).toFixed(1)}" cy="${ys(fin.v).toFixed(1)}" r="3.5" fill="${col}"/>
+    <line id="evo-cur" x1="0" x2="0" y1="${m.t}" y2="${Hh-m.b}" stroke="#8b96a5" stroke-dasharray="3 3" visibility="hidden"/>
+    <rect x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${Hh-m.t-m.b}" fill="transparent" id="evo-hit"/>
+   </svg><div class="tip" id="evo-tip" hidden></div></div>
+   <div class="mut chico" style="margin-top:4px">Billones de pesos${patMon==="USD"?" (los fondos en dólares, pasados a pesos con el tipo de cambio de cada día)":""}.</div>`;
+  const svg=box.querySelector("svg"), hit=$("#evo-hit"), cur=$("#evo-cur"), tip=$("#evo-tip");
+  hit.onmousemove=e=>{ const r=svg.getBoundingClientRect(), x=(e.clientX-r.left)/r.width*W; const i=Math.max(0,Math.min(P.length-1,Math.round((x-m.l)/(W-m.l-m.r)*(P.length-1)))); const p=P[i];
+    cur.setAttribute("x1",xs(i)); cur.setAttribute("x2",xs(i)); cur.setAttribute("visibility","visible");
+    tip.hidden=false; tip.style.left=(xs(i)/W*r.width)+"px"; tip.style.top=(ys(p.v)/Hh*r.height)+"px"; tip.innerHTML=`${fd(p.f)} · <b>${bill(p.v)}</b>`; };
+  hit.onmouseleave=()=>{ cur.setAttribute("visibility","hidden"); tip.hidden=true; };
+}
+$("#pat-mon").addEventListener("click", e=>{ const b=e.target.closest("button[data-m]"); if(!b) return; patMon=b.dataset.m; industria(); evolucion(); });
 function datosTM(p){
   if(p.flujo_tm) return {tm:p.flujo_tm, tc:p.tc_uso||{}};
   const tm={}, tc={}, med={};
@@ -809,7 +852,7 @@ async function todo(){
   opcionesBench($("#rk-bench")); opcionesBench($("#bq-bench"));
   fechas();
   ["#ge-tipo","#de-tipo"].forEach(id=>$(id).innerHTML = `<option value="">Todos los tipos</option>`+[...new Set(F.map(f=>f.tipo))].sort().map(t=>`<option>${t}</option>`).join(""));
-  industria(); flujos(); gestoras(); ranking(); carteras(); buscador(); comparador();
+  industria(); evolucion(); flujos(); gestoras(); ranking(); carteras(); buscador(); comparador();
 }
 todo(); setInterval(todo, 30*60*1000);
 </script>
