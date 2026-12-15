@@ -159,11 +159,14 @@ def guardar_foto(meta, activos):
     ag = {"gerentes": {}, "depositarias": {}}
     for f in activos:
         for campo, dest in (("gerente", "gerentes"), ("depositaria", "depositarias")):
-            e = ag[dest].setdefault(f[campo] or "Sin informar", [0, 0, 0])
+            e = ag[dest].setdefault(f[campo] or "Sin informar", [0, 0, 0, 0])
             e[0] += f["pn_pesos"]
             e[1] += f["flujo"] or 0
             e[2] += 1
-    agr = leer("historico/agregados.json", {"claves": ["pn_pesos", "flujo", "clases"], "puntos": []})
+            if f["moneda"] == "ARS":
+                e[3] += f["flujo"] or 0
+    agr = leer("historico/agregados.json", {"puntos": []})
+    agr["claves"] = ["pn_pesos", "flujo", "clases", "flujo_en_fondos_pesos"]
     punto = {"fecha": fecha, **{k: {n: [round(x) for x in v] for n, v in d.items()} for k, d in ag.items()}}
     agr["puntos"] = sorted([q for q in agr["puntos"] if q["fecha"] != fecha] + [punto], key=lambda q: q["fecha"])
     agr["actualizado"] = meta["actualizado"]
@@ -242,7 +245,7 @@ def planilla_cnv():
 
 
 DESDE_HISTORIA = "2026-01-01"
-VERSION_HISTORIA = 2   # subirla hace que se vuelvan a cargar todos los días (con las correcciones nuevas)
+VERSION_HISTORIA = 3   # subirla hace que se vuelvan a cargar todos los días (con las correcciones nuevas)
 
 
 def rellenar_historia(presupuesto=360):
@@ -277,6 +280,114 @@ def rellenar_historia(presupuesto=360):
             print(f"Historia {fecha}: {e}")
         time.sleep(1)
     print(f"Historia: {nuevos} días agregados, faltan {max(len(pend) - nuevos, 0)}")
+
+
+def leer_fotos(desde):
+    """Las fotos diarias desde una fecha (AAAA-MM-DD), como [(fecha, [filas como dict])], de la más vieja a la más nueva."""
+    import glob, gzip
+    out = []
+    for ruta in sorted(glob.glob(os.path.join(DATA, "historico", "[0-9]" * 4, "*.json.gz"))):
+        fecha = os.path.basename(ruta)[:10]
+        if fecha < desde:
+            continue
+        try:
+            with gzip.open(ruta, "rt", encoding="utf-8") as fh:
+                d = json.load(fh)
+        except Exception:
+            continue
+        T = {k: d.get(k) or [] for k in ("fondos", "tipos", "gerentes", "depositarias")}
+        filas = []
+        for x in d["filas"]:
+            f = dict(zip(d["claves"], x))
+            for k, t in (("fondo", "fondos"), ("tipo", "tipos"), ("gerente", "gerentes"), ("depositaria", "depositarias")):
+                if isinstance(f.get(k), int) and f[k] < len(T[t]):
+                    f[k] = T[t][f[k]]
+            filas.append(f)
+        out.append((fecha, filas))
+    return out
+
+
+def armar_mm_y_nuevos():
+    """data/mm.json: los fondos money market con TNA a 1, 7 y 30 días, volatilidad de la TNA diaria (90 días) y flujo
+    de 30 días. data/nuevos.json: las clases que aparecieron por primera vez en la planilla en los últimos 120 días."""
+    import statistics
+    hoy = ahora().date()
+    fotos = leer_fotos(DESDE_HISTORIA)
+    if len(fotos) < 2:
+        return
+    ultima = fotos[-1][0]
+    # ---- money market
+    desde90 = (date.fromisoformat(ultima) - timedelta(days=100)).isoformat()
+    serie, flujo30, pn, meta, pn_mon = {}, {}, {}, {}, {}
+    d30 = (date.fromisoformat(ultima) - timedelta(days=30)).isoformat()
+    for fecha, filas in fotos:
+        if fecha < desde90:
+            continue
+        for f in filas:
+            if f.get("tipo") != "Mercado de Dinero":
+                continue
+            k = (f["fondo"], "USD" if f["moneda"] != "ARS" else "ARS")
+            serie.setdefault(f["id"], {})[f["fecha"]] = f["vcp"]
+            if fecha > d30:
+                flujo30[k] = flujo30.get(k, 0) + (f.get("flujo") or 0)
+            if fecha == ultima:
+                pn.setdefault(k, {})[f["id"]] = f["pn_pesos"]
+                pn_mon[k] = pn_mon.get(k, 0) + (f.get("pn") or 0)
+                meta[k] = {"gerente": f["gerente"], "moneda": f["moneda"]}
+
+    def tna(s, fin, dias):
+        fechas = sorted(x for x in s if s[x])
+        if not fechas:
+            return None
+        hasta = fechas[-1]
+        lim = (date.fromisoformat(hasta) - timedelta(days=dias)).isoformat()
+        prev = [x for x in fechas if x <= lim] if dias > 1 else fechas[:-1]
+        if not prev:
+            return None
+        ini = prev[-1]
+        dd = (date.fromisoformat(hasta) - date.fromisoformat(ini)).days
+        return round((s[hasta] / s[ini] - 1) * 365 / dd * 100, 2) if dd > 0 and s[ini] else None
+
+    lista = []
+    for k, clases in pn.items():
+        cid = max(clases, key=clases.get)            # la clase más grande del fondo
+        s = serie.get(cid, {})
+        fechas = sorted(x for x in s if s[x])
+        diarias = []
+        for a, b in zip(fechas, fechas[1:]):
+            dd = (date.fromisoformat(b) - date.fromisoformat(a)).days
+            if dd > 0 and s[a]:
+                diarias.append((s[b] / s[a] - 1) * 365 / dd * 100)
+        diarias = [x for x in diarias if abs(x) < 500]   # saltos imposibles = error de carga
+        lista.append({"fondo": k[0], "moneda": meta[k]["moneda"], "gerente": meta[k]["gerente"], "clase_id": cid,
+                      "pn_pesos": round(sum(clases.values())), "pn": round(pn_mon.get(k, 0), 2), "clases": len(clases),
+                      "tna_1d": tna(s, ultima, 1), "tna_7d": tna(s, ultima, 7), "tna_30d": tna(s, ultima, 30),
+                      "vol": round(statistics.pstdev(diarias), 2) if len(diarias) >= 10 else None,
+                      "flujo_30d": round(flujo30.get(k, 0)), "al": fechas[-1] if fechas else None})
+    lista.sort(key=lambda x: -x["pn_pesos"])
+    guardar("mm.json", {"fecha": ultima, "actualizado": ahora().isoformat(timespec="minutes"), "fondos": lista})
+    print(f"Money market: {len(lista)} fondos")
+    # ---- clases nuevas
+    visto, fondos_vistos, nuevas = {}, set(), {}
+    for i, (fecha, filas) in enumerate(fotos):
+        for f in filas:
+            if f["id"] not in visto:
+                visto[f["id"]] = fecha
+                if i > 0:
+                    nuevas[f["id"]] = {"id": f["id"], "fondo": f["fondo"], "clase": f["clase"], "tipo": f["tipo"],
+                                       "moneda": f["moneda"], "gerente": f["gerente"], "desde": fecha,
+                                       "fondo_nuevo": f["fondo"] not in fondos_vistos, "flujo": 0}
+            if f["id"] in nuevas:
+                n = nuevas[f["id"]]
+                n["flujo"] += f.get("flujo") or 0
+                n["pn_pesos"] = f["pn_pesos"]
+        fondos_vistos.update(f["fondo"] for f in filas)
+    hoy_ids = {f["id"] for f in fotos[-1][1]}
+    lim = (date.fromisoformat(ultima) - timedelta(days=120)).isoformat()
+    L = sorted((dict(n, flujo=round(n["flujo"]), activa=n["id"] in hoy_ids) for n in nuevas.values() if n["desde"] >= lim),
+               key=lambda n: (n["desde"], n.get("pn_pesos") or 0), reverse=True)
+    guardar("nuevos.json", {"fecha": ultima, "desde_fotos": fotos[0][0], "actualizado": ahora().isoformat(timespec="minutes"), "clases": L})
+    print(f"Clases nuevas (120 días): {len(L)}")
 
 
 def fecha_de(fondos):
@@ -342,6 +453,14 @@ def registrar_dia(fechas, fondos, actual=True):
     if malas:   # la planilla trae a veces clases con patrimonio negativo (error de carga de la gestora): se descartan ese día
         print(f"Descartadas {len(malas)} clases con patrimonio negativo: " + ", ".join(f["nombre"] for f in malas[:5]))
         fondos = [f for f in fondos if f not in malas]
+    raras = []   # "día anterior" mal cargado: el patrimonio de ayer no cierra con el de hoy (p. ej. 13/07, Renta Mixta)
+    for f in fondos:
+        pa, pn, fl = f.get("pn_ant_pesos"), f["pn_pesos"], f.get("flujo")
+        if (pa and pa > 4 * max(pn, 1) and pa - pn > 5e10 and abs(f.get("var_d") or 0) < 20) or \
+           (fl is not None and abs(fl) > 2 * max(pa or 0, pn, 1) and abs(fl) > 5e9):
+            raras.append(f["nombre"]); f["pn_ant_pesos"], f["flujo"] = pn, 0
+    if raras:
+        print(f"Sin flujo por datos inconsistentes del día anterior: {len(raras)} clases: " + ", ".join(raras[:5]))
     fecha = fecha_de(fondos)
     ant = fecha_corta(fechas.get("anterior"))
     mes = fecha_corta(fechas.get("mes"))
@@ -924,6 +1043,10 @@ if __name__ == "__main__":
         rellenar_historia()
     except Exception as e:
         print(f"Historia: {e}")
+    try:
+        armar_mm_y_nuevos()
+    except Exception as e:
+        print(f"Money market / nuevos: {e}")
     try:
         actualizar_benchmarks()
     except Exception as e:
