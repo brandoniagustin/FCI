@@ -242,6 +242,7 @@ def planilla_cnv():
 
 
 DESDE_HISTORIA = "2026-01-01"
+VERSION_HISTORIA = 2   # subirla hace que se vuelvan a cargar todos los días (con las correcciones nuevas)
 
 
 def rellenar_historia(presupuesto=360):
@@ -249,8 +250,8 @@ def rellenar_historia(presupuesto=360):
     Usa la última versión publicada de cada día. Va de a tandas: cada corrida suma los días que entran en el presupuesto."""
     import time
     t0 = time.time()
-    def sano(q):   # un día con algún total negativo vino con errores: se vuelve a cargar
-        return all(v >= 0 for v in (q.get("por_moneda") or {}).values()) and all(t.get("pn", 0) >= 0 for t in (q.get("por_tipo") or {}).values())
+    def sano(q):   # un día cargado con una versión vieja o con algún total negativo se vuelve a cargar
+        return q.get("v", 0) >= VERSION_HISTORIA and all(v >= 0 for v in (q.get("por_moneda") or {}).values()) and all(t.get("pn", 0) >= 0 for t in (q.get("por_tipo") or {}).values())
     hechos = {q["fecha"] for q in leer("historia.json", {"puntos": []}).get("puntos", []) if sano(q)}
     s = cnv_sesion()
     vistos, pend = set(), []
@@ -330,6 +331,13 @@ def main():
 def registrar_dia(fechas, fondos, actual=True):
     """actual=True: escribe fondos.json, la foto y el punto del historial. actual=False (revisión de un día anterior):
     solo la foto y el punto del historial de esa fecha."""
+    unicas = {}
+    for f in fondos:   # algunas planillas repiten filas de la misma clase: queda una sola (la de fecha más nueva)
+        if f["id"] not in unicas or f["fecha"] >= unicas[f["id"]]["fecha"]:
+            unicas[f["id"]] = f
+    if len(unicas) < len(fondos):
+        print(f"Descartadas {len(fondos) - len(unicas)} filas repetidas")
+        fondos = list(unicas.values())
     malas = [f for f in fondos if f["pn_pesos"] < 0 or (f.get("pn_ant_pesos") or 0) < 0]
     if malas:   # la planilla trae a veces clases con patrimonio negativo (error de carga de la gestora): se descartan ese día
         print(f"Descartadas {len(malas)} clases con patrimonio negativo: " + ", ".join(f["nombre"] for f in malas[:5]))
@@ -397,7 +405,7 @@ def registrar_dia(fechas, fondos, actual=True):
             u["clases"] += 1
     flujo_tm = {t: {m: {k: round(v) for k, v in e.items()} for m, e in d.items()} for t, d in flujo_tm.items()}
     tc_uso = {m: {k: {"pn": round(u["pn"]), "clases": u["clases"]} for k, u in d.items()} for m, d in tc_uso.items()}
-    punto = {"fecha": fecha, "anterior": meta["anterior"],
+    punto = {"v": VERSION_HISTORIA, "fecha": fecha, "anterior": meta["anterior"],
              "total": sum(t["pn"] for t in por_tipo.values()), "total_ant": sum(t["pn_ant"] for t in por_tipo.values()),
              "flujo": sum(t["flujo"] for t in por_tipo.values()),
              "entradas": round(sum(t["entradas"] for t in por_tipo.values())),
