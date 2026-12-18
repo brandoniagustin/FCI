@@ -879,19 +879,19 @@ def actualizar_carteras():
     for c, pn in pn_clase.items():
         if c in clase_a_fondo:
             pn_fondo[clase_a_fondo[c]] = pn_fondo.get(clase_a_fondo[c], 0) + pn
-    pend.sort(key=lambda fid: (viejos(fid), -pn_fondo.get(fid, 0)))   # primero los nunca vistos y los más grandes
-    hechos = 0
-    for fid in pend[:POR_VUELTA]:
-        if time.time() - t0 > PRESUPUESTO:
-            break
+    hechos, cortado = 0, False
+
+    def leer_ficha(fid):
+        nonlocal hechos, cortado
         try:
             r = requests.get(f"{EST}/fondos/{fid}", headers=UA, timeout=(10, 30))
         except Exception as e:
             print(f"Cartera {fid}: {e}")
-            continue
+            return
         if r.status_code in (403, 429):
             print(f"Carteras: la CAFCI cortó por exceso de pedidos (HTTP {r.status_code}); sigue en la próxima corrida")
-            break
+            cortado = True
+            return
         h = r.text
         m = re.search(r'data-pie-chart-items-value="([^"]*)"', h)
         fe = re.search(r"Valores al (\d\d)/(\d\d)/(\d{4})", h)
@@ -903,6 +903,26 @@ def actualizar_carteras():
         }
         hechos += 1
         time.sleep(PAUSA)
+
+    # la CAFCI publica las carteras una vez por semana: una vez por día se miran los 5 fondos más grandes
+    # y, si aparece una semana nueva, se vuelven a leer todos los que quedaron con la anterior
+    fecha_de = lambda fid: doc["fondos"].get(str(fid), {}).get("fecha") or ""
+    sondas = sorted(objetivo, key=lambda fid: -pn_fondo.get(fid, 0))[:5]
+    for fid in sondas:
+        if viejos(fid) < hoy.isoformat() and not cortado:
+            leer_ficha(fid)
+    semana = max([doc.get("semana", "")] + [fecha_de(fid) for fid in sondas])
+    if semana != doc.get("semana"):
+        print(f"Carteras: la CAFCI ya publicó las del {semana}")
+    doc["semana"] = semana
+    hace3 = (date.fromisoformat(semana) - timedelta(days=21)).isoformat() if semana else ""
+    atrasados = [fid for fid in objetivo if hace3 <= fecha_de(fid) < semana and viejos(fid) < hoy.isoformat()]   # los que no actualizan nunca, no
+    pend = list(dict.fromkeys(sorted(set(pend) - set(sondas), key=lambda fid: (viejos(fid), -pn_fondo.get(fid, 0)))
+                              + sorted(atrasados, key=lambda fid: -pn_fondo.get(fid, 0))))
+    for fid in pend[:POR_VUELTA]:
+        if time.time() - t0 > PRESUPUESTO or cortado:
+            break
+        leer_ficha(fid)
     # categoría y ticker se recalculan siempre (así los cambios de reglas alcanzan a lo ya bajado)
     for v in doc["fondos"].values():
         v["items"] = unificar([[canonico(n), p, categoria(n), ticker(n, categoria(n))] for n, p, *_ in v["items"]])
