@@ -1444,5 +1444,29 @@ async function todo(){
 todo(); setInterval(todo, 30*60*1000);
 </script>
 <script src="/nav.js"></script>
+<style>/* --- celular --- */
+@media (max-width:700px){
+ .torta{grid-template-columns:1fr!important}
+ .tleg{overflow-x:auto;min-width:0;-webkit-overflow-scrolling:touch}
+ .tleg .fila{min-width:440px}
+ section,.card,.grid2c>*,.grid>*{min-width:0}
+ .cabeza .hora{max-width:100%;white-space:normal}
+ .cc-dona{grid-template-columns:1fr!important}
+ .cc-dona svg{margin:0 auto}
+ h2.sec{flex-wrap:wrap}
+ h2.sec .al{white-space:normal;margin-left:0}
+ section.bloque{overflow-x:clip}
+}
+.cabeza--min .titulo .t-k,.cabeza--min .titulo .t-s,.cabeza--min .titulo .bandera,.cabeza--min .leyenda-autor,.cabeza--min .hora{display:none!important}
+.cabeza--min .titulo .t-m{font-size:20px!important}
+.cabeza--min header{padding-top:6px!important;padding-bottom:4px!important}
+</style>
+<script>(function(){ // en el celular, al bajar, el título fijo se achica
+ const a=document.querySelector(".cabeza"); if(!a) return; let min=false, pend=false;
+ const chk=()=>{ pend=false; const m=innerWidth<=700 && (min ? scrollY>10 : scrollY>80); if(m===min) return;
+  const h0=a.offsetHeight; min=m; a.classList.toggle("cabeza--min",m); a.style.marginBottom=m?(h0-a.offsetHeight)+"px":"";
+  document.documentElement.style.setProperty("--cabh",a.offsetHeight+"px"); };
+ addEventListener("scroll",()=>{ if(!pend){ pend=true; requestAnimationFrame(chk); } },{passive:true}); addEventListener("resize",chk); chk();
+})();</script>
 </body>
 </html>
