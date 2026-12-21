@@ -253,6 +253,9 @@
   .rot-b i{position:absolute;top:2px;height:12px;border-radius:3px}
   .rot-2{display:grid;grid-template-columns:1fr 1fr;gap:18px} .rot-2 h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
   .rot-2 table{width:100%} .rot-2 td,.rot-2 th{font-size:12.5px}
+  .rot-t{width:100%} .rot-t td,.rot-t th{font-size:12.5px;vertical-align:top} .rot-t .mv{display:flex;flex-direction:column;gap:2px;align-items:flex-start}
+  .rot-t tr.ges-det>td{background:var(--panel2);padding:6px 10px 10px 28px} .rot-t tr.ges-det table{width:100%}
+  .rot-gb{display:inline-block;width:60px;height:8px;border-radius:4px;background:var(--track);overflow:hidden;vertical-align:middle;margin-right:6px} .rot-gb i{display:block;height:100%;background:var(--acc)}
   .cmb{max-width:860px;padding:4px 4px 8px 18px} .cmb-cats{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0 8px;font-size:12.5px}
   .cmb table td,.cmb table th{font-size:12.5px;padding:3px 8px} .ent{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:9px;margin-left:4px;background:rgba(47,191,113,.16);color:var(--up)} .ent.sal{background:rgba(240,97,109,.16);color:var(--down)}
   @media (max-width:900px){ .rot-f{grid-template-columns:130px minmax(0,1fr) 90px 56px} .rot-2{grid-template-columns:minmax(0,1fr)} }
@@ -417,7 +420,7 @@
   <h2 class="sec">📊 Carteras <small>principales activos que informa cada fondo a la CAFCI, en % de su patrimonio · se ponderan por el patrimonio de cada fondo</small><span class="al" id="al-carteras"></span></h2>
   <div class="card"><h3>Composición por tipo de fondo <span class="der mut chico" id="cp-pie"></span></h3><div id="cp"></div></div>
   <div class="card" id="rot-card" style="margin-top:18px"><h3>Rotación de carteras <span class="der mut chico" id="rot-pie"></span></h3>
-    <div class="filtros"><span class="vista" id="rot-v"><button class="chip on" data-v="cat">Por tipo de activo</button><button class="chip" data-v="act">Por activo</button></span>
+    <div class="filtros"><span class="vista" id="rot-v"><button class="chip on" data-v="cat">Por tipo de activo</button><button class="chip" data-v="act">Por activo</button><button class="chip" data-v="fon">Por fondo</button><button class="chip" data-v="ges">Por sociedad gerente</button></span>
       <span class="sep"></span><select id="rot-tipo"><option value="">Todos los fondos</option></select><select id="rot-cat" hidden></select></div>
     <div class="rot-txt" id="rot-txt"></div><div id="rot"></div>
     <p class="mut chico" style="margin:10px 0 0">Cada fondo contra su cartera de la semana anterior, ponderado por su patrimonio de hoy: así el cambio muestra cómo se reacomodó la cartera y no las suscripciones o rescates. La CAFCI informa los principales activos de cada fondo, así que el cambio de peso mezcla compras y ventas con la variación de precio, y un activo que "sale" puede haber quedado debajo de los principales.</p></div>
@@ -555,16 +558,18 @@ function cambiosHTML(c){
     <div class="cmb-cats">${cats.length?cats.map(([k,d])=>`<span>${catTag(k)} ${ppTxt(d)}</span>`).join(""):'<span class="mut">sin cambios de peso</span>'}</div>
     ${L.length?`<table><thead><tr><th class="iz">Activo</th><th class="iz">Tipo</th><th>Antes</th><th>Ahora</th><th>Cambio</th></tr></thead><tbody>${L.map(x=>`<tr><td class="iz">${esc(x.n)}${tkTag(x.t)}${!x.a?'<span class="ent">entró</span>':!x.b?'<span class="ent sal">salió</span>':""}</td><td class="iz">${catTag(x.k)}</td><td>${x.a?nf(x.a,1)+"%":"—"}</td><td>${x.b?nf(x.b,1)+"%":"—"}</td><td>${ppTxt(x.d)}</td></tr>`).join("")}</tbody></table>`:""}</div>`;
 }
+let rotN=25;
 function rotacion(){
   const PF=pnPorFondo(), sem=CART.semana||"", desde=sem?new Date(new Date(sem+"T12:00:00")-10*864e5).toISOString().slice(0,10):"";
   const st=$("#rot-tipo"); if(st.options.length<2){ st.innerHTML=`<option value="">Todos los fondos</option>`+[...new Set(F.map(f=>f.tipo))].sort().map(t=>`<option>${t}</option>`).join(""); st.onchange=rotacion; }
   const tipo=st.value, vista=$("#rot-v .chip.on").dataset.v;
-  const cat={}, act={}; let pn=0, n=0, f1=null, f0=null;
+  const cat={}, act={}, FON=[]; let pn=0, n=0, f1=null, f0=null;
   for(const [fid,e] of Object.entries(PF)){ const c=CART.fondos[fid];
     if(!c||!c.prev||!c.items||!c.items.length||(tipo&&e.tipo!==tipo)||(desde&&c.fecha<desde)) continue;
     pn+=e.pn; n++; f1=!f1||c.fecha>f1?c.fecha:f1; f0=!f0||c.prev.fecha<f0?c.prev.fecha:f0;
-    const A=pesoCat(c.prev.items), B=pesoCat(c.items);
-    for(const k of new Set([...Object.keys(A),...Object.keys(B)])){ const z=cat[k]=cat[k]||{a:0,b:0}; z.a+=e.pn*(A[k]||0)/100; z.b+=e.pn*(B[k]||0)/100; }
+    const A=pesoCat(c.prev.items), B=pesoCat(c.items), dc={};
+    for(const k of new Set([...Object.keys(A),...Object.keys(B)])){ const z=cat[k]=cat[k]||{a:0,b:0}; z.a+=e.pn*(A[k]||0)/100; z.b+=e.pn*(B[k]||0)/100; if(k!=="Resto y otros") dc[k]=(B[k]||0)-(A[k]||0); }
+    FON.push({fid, ...e, fecha:c.fecha, prev:c.prev.fecha, dc, rot:Object.values(dc).reduce((s,v)=>s+Math.abs(v),0)/2});
     const a=pesoAct(c.prev.items), b=pesoAct(c.items);
     for(const key of new Set([...Object.keys(a),...Object.keys(b)])){ const x=b[key]||a[key], z=act[key]=act[key]||{n:x.n,k:x.k,t:x.t,a:0,b:0,ent:0,sal:0,fondos:0};
       z.a+=e.pn*(a[key]?a[key].p:0)/100; z.b+=e.pn*(b[key]?b[key].p:0)/100; z.fondos++; if(!a[key]) z.ent++; if(!b[key]) z.sal++; }
@@ -577,6 +582,34 @@ function rotacion(){
   const lista = L => L.map(x=>`<b>${esc(x.k)}</b> (${ppTxt(x.pp)})`).join(" y ");
   $("#rot-txt").innerHTML = sube.length&&baja.length ? `Rotación ${tipo?"en los fondos de "+esc(tipo):"de la industria"}: bajaron ${lista(baja)} y subieron ${lista(sube)}, en puntos del patrimonio con cartera nueva.`
     : sube.length ? `${tipo?"En los fondos de "+esc(tipo):"En la industria"} subió ${lista(sube)}, sin bajas relevantes.` : baja.length ? `${tipo?"En los fondos de "+esc(tipo):"En la industria"} bajó ${lista(baja)}, sin subas relevantes.` : "Sin cambios relevantes de composición en la semana.";
+  // por fondo y por sociedad gerente: rotación = mitad de la suma de los cambios de peso por tipo de activo (lo que salió de un lado y entró en otro)
+  const movs = (dc, n=2) => { const L=Object.entries(dc).filter(([,v])=>Math.abs(v)>=0.1);
+    const b=L.filter(([,v])=>v<0).sort((x,y)=>x[1]-y[1]).slice(0,n), s=L.filter(([,v])=>v>0).sort((x,y)=>y[1]-x[1]).slice(0,n);
+    return [b,s].map(M=>M.length?`<div class="mv">${M.map(([k,v])=>`<span>${catTag(k)} ${ppTxt(v)}</span>`).join("")}</div>`:'<span class="mut">—</span>'); };
+  const barra = v => `<span class="rot-gb"><i style="width:${Math.min(100,v*2).toFixed(1)}%"></i></span>${nf(v,1)} pp`;
+  const tablaFondos = (L, conGes=true) => `<table class="rot-t"><thead><tr><th class="iz">Fondo</th><th class="iz">Tipo</th><th>Patrimonio</th><th class="iz">Rotación</th><th class="iz">Bajaron</th><th class="iz">Subieron</th></tr></thead><tbody>`
+    + L.map(f=>{ const [b,su]=movs(f.dc); return `<tr class="clic" data-f="${esc(f.fondo)}" style="cursor:pointer"><td class="iz"><b>${esc(f.fondo)}</b>${conGes?`<div class="mut chico">${esc(f.gerente||"")}</div>`:""}<div class="mut chico">${fd(f.prev)} → ${fd(f.fecha)}</div></td><td class="iz">${esc(f.tipo)}</td><td>${plata(f.pn,"ARS")}</td><td class="iz">${barra(f.rot)}</td><td class="iz">${b}</td><td class="iz">${su}</td></tr>`; }).join("") + `</tbody></table>`;
+  if(vista==="fon"){
+    $("#rot-cat").hidden=true;
+    const L=FON.filter(f=>f.rot>=0.05).sort((x,y)=>y.pn*y.rot-x.pn*x.rot), N=rotN;
+    $("#rot").innerHTML = `<div class="scroll">${tablaFondos(L.slice(0,N))}</div>
+      <div class="pag" id="rot-pag"><span>Mostrando ${nf(Math.min(N,L.length))} de ${nf(L.length)} fondos que cambiaron su cartera</span>${L.length>N?`<button data-n="${N+25}">Ver 25 más</button><button data-n="99999">Ver todos</button>`:""}</div>
+      <div class="mut chico" style="margin-top:6px">Rotación: qué parte de la cartera cambió de tipo de activo, en puntos de su patrimonio. Orden: por monto rotado (patrimonio × rotación). Tocá un fondo para ver su cartera completa en el buscador.</div>`;
+    return;
+  }
+  if(vista==="ges"){
+    $("#rot-cat").hidden=true;
+    const G={}; FON.forEach(f=>{ const g=G[f.gerente]=G[f.gerente]||{g:f.gerente,pn:0,n:0,dm:{},F:[]}; g.pn+=f.pn; g.n++; g.F.push(f);
+      for(const [k,v] of Object.entries(f.dc)) g.dm[k]=(g.dm[k]||0)+f.pn*v/100; });
+    const L=Object.values(G).map(g=>{ const dc={}; for(const [k,v] of Object.entries(g.dm)) dc[k]=v/g.pn*100; return {...g, dc, rot:Object.values(dc).reduce((s,v)=>s+Math.abs(v),0)/2}; })
+      .sort((x,y)=>y.pn*y.rot-x.pn*x.rot), N=rotN;
+    $("#rot").innerHTML = `<div class="scroll"><table class="rot-t"><thead><tr><th class="iz">Sociedad gerente</th><th>Fondos</th><th>Patrimonio</th><th class="iz">Rotación</th><th class="iz">Bajaron</th><th class="iz">Subieron</th></tr></thead><tbody>`
+      + L.slice(0,N).map((g,i)=>{ const [b,su]=movs(g.dc); return `<tr class="ges" data-i="${i}" style="cursor:pointer"><td class="iz"><b>▸ ${esc(g.g)}</b></td><td>${g.n}</td><td>${plata(g.pn,"ARS")}</td><td class="iz">${barra(g.rot)}</td><td class="iz">${b}</td><td class="iz">${su}</td></tr>
+        <tr class="ges-det" data-i="${i}" hidden><td colspan="6">${tablaFondos(g.F.sort((x,y)=>y.pn*y.rot-x.pn*x.rot), false)}</td></tr>`; }).join("") + `</tbody></table></div>
+      <div class="pag" id="rot-pag"><span>Mostrando ${nf(Math.min(N,L.length))} de ${nf(L.length)} sociedades gerentes</span>${L.length>N?`<button data-n="${N+25}">Ver 25 más</button><button data-n="99999">Ver todas</button>`:""}</div>
+      <div class="mut chico" style="margin-top:6px">Todas las carteras de cada sociedad gerente sumadas y ponderadas por patrimonio: muestra hacia dónde movió la plata la gestora en conjunto. Tocá una para ver sus fondos.</div>`;
+    return;
+  }
   if(vista==="cat"){
     $("#rot-cat").hidden=true;
     const mx=Math.max(...C.map(x=>Math.abs(x.pp)),0.1);
@@ -782,8 +815,12 @@ $("#qt").oninput = quienTiene;
 let taN=25;
 $("#ta-pag").onclick = e => { const b=e.target.closest("button"); if(!b) return; taN=+b.dataset.n; carteras(); };
 $("#ta").onclick = e => { const tr=e.target.closest("tr.clic"); if(!tr) return; $("#qt").value=tr.dataset.q; quienTiene(); };
-$("#rot").onclick = e => { const tr=e.target.closest("tr.clic"); if(!tr) return; $("#qt").value=tr.dataset.q; quienTiene(); $("#qt").scrollIntoView({behavior:"smooth",block:"center"}); };
-$("#rot-v").onclick = e => { const b=e.target.closest(".chip"); if(!b) return; $("#rot-v .chip.on").classList.remove("on"); b.classList.add("on"); rotacion(); };
+$("#rot").onclick = e => {
+  const pg=e.target.closest("#rot-pag button"); if(pg){ rotN=+pg.dataset.n; rotacion(); return; }
+  const g=e.target.closest("tr.ges"); if(g){ const d=$(`#rot tr.ges-det[data-i="${g.dataset.i}"]`); d.hidden=!d.hidden; g.querySelector("b").textContent=(d.hidden?"▸ ":"▾ ")+g.querySelector("b").textContent.slice(2); return; }
+  const fo=e.target.closest("tr.clic[data-f]"); if(fo){ $("#bq").value=fo.dataset.f; $("#bq").dispatchEvent(new Event("input")); const a=document.querySelector('a[href="#buscador"]'); if(a) a.click(); setTimeout(()=>$("#buscador").scrollIntoView({behavior:"smooth",block:"start"}),100); return; }
+  const tr=e.target.closest("tr.clic"); if(!tr) return; $("#qt").value=tr.dataset.q; quienTiene(); $("#qt").scrollIntoView({behavior:"smooth",block:"center"}); };
+$("#rot-v").onclick = e => { const b=e.target.closest(".chip"); if(!b) return; $("#rot-v .chip.on").classList.remove("on"); b.classList.add("on"); rotN=25; rotacion(); };
 
 async function cargar(n){ try{ const r=await fetch(`data/${n}.json?t=${Date.now()}`); return r.ok? await r.json(): null; }catch(e){ return null; } }
 
