@@ -855,6 +855,52 @@ def categoria(nombre):
     return "Acciones y otros"
 
 
+def sembrar_anteriores(doc):
+    """Para los fondos que todavía no tienen la cartera de la semana anterior, la busca en las versiones viejas de
+    data/carteras.json que quedaron en el historial del repo (API pública de GitHub). Se hace una sola vez."""
+    if doc.get("sembrado"):
+        return
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    if not repo:
+        return
+    falta = {k for k, v in doc["fondos"].items() if v.get("fecha") and v.get("items") and not v.get("prev")}
+    hdr = dict(UA, **({"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"]} if os.environ.get("GITHUB_TOKEN") else {}))
+    commits = requests.get(f"https://api.github.com/repos/{repo}/commits", params={"path": "data/carteras.json", "per_page": 100},
+                           headers=hdr, timeout=30).json()
+    vistos, puestos = set(), 0
+    for c in commits if isinstance(commits, list) else []:
+        if not falta:
+            break
+        dia = c["commit"]["author"]["date"][:10]
+        if dia in vistos:   # una versión por día alcanza
+            continue
+        vistos.add(dia)
+        try:
+            viejo = requests.get(f"https://raw.githubusercontent.com/{repo}/{c['sha']}/data/carteras.json", timeout=60).json()
+        except Exception as e:
+            print(f"Carteras anteriores {dia}: {e}")
+            continue
+        for k in list(falta):
+            v, o = doc["fondos"][k], (viejo.get("fondos") or {}).get(k) or {}
+            if o.get("fecha") and o.get("items") and o["fecha"] < v["fecha"]:
+                v["prev"] = {"fecha": o["fecha"], "items": o["items"]}
+                falta.discard(k); puestos += 1
+    doc["sembrado"] = True
+    print(f"Carteras anteriores: {puestos} fondos con la semana anterior sacada del historial del repo")
+
+
+def guardar_semana(doc):
+    """Una foto por semana de CAFCI (data/historico/carteras/semanas/AAAA-MM-DD.json.gz), para comparar más atrás."""
+    import gzip
+    if not doc.get("semana"):
+        return
+    carpeta = os.path.join(DATA, "historico", "carteras", "semanas")
+    os.makedirs(carpeta, exist_ok=True)
+    foto = {"semana": doc["semana"], "fondos": {k: {"fecha": v.get("fecha"), "items": v.get("items")} for k, v in doc["fondos"].items() if v.get("items")}}
+    with gzip.open(os.path.join(carpeta, f"{doc['semana']}.json.gz"), "wt", encoding="utf-8", compresslevel=9) as fh:
+        json.dump(foto, fh, ensure_ascii=False, separators=(",", ":"))
+
+
 def actualizar_carteras():
     import time
     t0 = time.time()
@@ -896,11 +942,18 @@ def actualizar_carteras():
         m = re.search(r'data-pie-chart-items-value="([^"]*)"', h)
         fe = re.search(r"Valores al (\d\d)/(\d\d)/(\d{4})", h)
         items = json.loads(unescape(m.group(1))) if m else []
+        nueva = f"{fe.group(3)}-{fe.group(2)}-{fe.group(1)}" if fe else None
+        ant = doc["fondos"].get(str(fid)) or {}
+        prev = ant.get("prev")
+        if ant.get("fecha") and nueva and ant["fecha"] < nueva and ant.get("items"):
+            prev = {"fecha": ant["fecha"], "items": ant["items"]}   # cartera nueva: la anterior queda para comparar
         doc["fondos"][str(fid)] = {
             "visto": hoy.isoformat(),
-            "fecha": f"{fe.group(3)}-{fe.group(2)}-{fe.group(1)}" if fe else None,
+            "fecha": nueva,
             "items": [[re.sub(r"\s+", " ", x["nombre"]).strip(), x["porcentaje"]] for x in items if x.get("porcentaje") is not None],
         }
+        if prev:
+            doc["fondos"][str(fid)]["prev"] = prev
         hechos += 1
         time.sleep(PAUSA)
 
@@ -923,13 +976,21 @@ def actualizar_carteras():
         if time.time() - t0 > PRESUPUESTO or cortado:
             break
         leer_ficha(fid)
+    try:
+        sembrar_anteriores(doc)
+    except Exception as e:
+        print(f"Carteras anteriores: {e}")
     # categoría y ticker se recalculan siempre (así los cambios de reglas alcanzan a lo ya bajado)
+    norm = lambda its: unificar([[canonico(n), p, categoria(n), ticker(n, categoria(n))] for n, p, *_ in its])
     for v in doc["fondos"].values():
-        v["items"] = unificar([[canonico(n), p, categoria(n), ticker(n, categoria(n))] for n, p, *_ in v["items"]])
+        v["items"] = norm(v["items"])
+        if v.get("prev"):
+            v["prev"]["items"] = norm(v["prev"]["items"])
     # se descartan fondos que ya no tienen clases con patrimonio
     doc["fondos"] = {k2: v for k2, v in doc["fondos"].items() if int(k2) in set(objetivo)}
     doc["actualizado"] = ahora().isoformat(timespec="seconds")
     guardar("carteras.json", doc)
+    guardar_semana(doc)
     con = sum(1 for v in doc["fondos"].values() if v["items"])
     print(f"Carteras: {hechos} fichas leídas en esta vuelta, {con} de {len(objetivo)} fondos con cartera, faltan {max(0, len(pend) - hechos)}")
 
