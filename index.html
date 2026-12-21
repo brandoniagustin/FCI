@@ -246,6 +246,16 @@
   .tk{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.3px;padding:0 5px;border-radius:4px;background:var(--chip);color:var(--acc);margin-left:6px}
   .cat{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--mut)} .cat i{width:8px;height:8px;border-radius:2px;display:inline-block}
   .apil{display:flex;height:16px;border-radius:5px;overflow:hidden;background:var(--track)} .apil i{display:block;height:100%}
+  .rot-txt{font-size:13.5px;line-height:1.5;margin:0 0 12px;padding:10px 12px;border-left:3px solid var(--acc);background:var(--panel2);border-radius:0 8px 8px 0}
+  .rot-txt:empty{display:none}
+  .rot-f{display:grid;grid-template-columns:220px minmax(0,1fr) 120px 70px;gap:4px 12px;align-items:center;font-size:12.5px;padding:3px 0}
+  .rot-b{position:relative;height:16px} .rot-b:before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--line)}
+  .rot-b i{position:absolute;top:2px;height:12px;border-radius:3px}
+  .rot-2{display:grid;grid-template-columns:1fr 1fr;gap:18px} .rot-2 h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+  .rot-2 table{width:100%} .rot-2 td,.rot-2 th{font-size:12.5px}
+  .cmb{max-width:860px;padding:4px 4px 8px 18px} .cmb-cats{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0 8px;font-size:12.5px}
+  .cmb table td,.cmb table th{font-size:12.5px;padding:3px 8px} .ent{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:9px;margin-left:4px;background:rgba(47,191,113,.16);color:var(--up)} .ent.sal{background:rgba(240,97,109,.16);color:var(--down)}
+  @media (max-width:900px){ .rot-f{grid-template-columns:130px minmax(0,1fr) 90px 56px} .rot-2{grid-template-columns:minmax(0,1fr)} }
   .cpf{display:grid;grid-template-columns:140px minmax(0,1fr) 70px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--row);font-size:13px}
   label.chk{font-size:12.5px;color:var(--mut);display:flex;align-items:center;gap:6px;cursor:pointer}
   .rank{display:flex;flex-direction:column;gap:4px}
@@ -406,6 +416,11 @@
 <section class="bloque" id="carteras">
   <h2 class="sec">📊 Carteras <small>principales activos que informa cada fondo a la CAFCI, en % de su patrimonio · se ponderan por el patrimonio de cada fondo</small><span class="al" id="al-carteras"></span></h2>
   <div class="card"><h3>Composición por tipo de fondo <span class="der mut chico" id="cp-pie"></span></h3><div id="cp"></div></div>
+  <div class="card" id="rot-card" style="margin-top:18px"><h3>Rotación de carteras <span class="der mut chico" id="rot-pie"></span></h3>
+    <div class="filtros"><span class="vista" id="rot-v"><button class="chip on" data-v="cat">Por tipo de activo</button><button class="chip" data-v="act">Por activo</button></span>
+      <span class="sep"></span><select id="rot-tipo"><option value="">Todos los fondos</option></select><select id="rot-cat" hidden></select></div>
+    <div class="rot-txt" id="rot-txt"></div><div id="rot"></div>
+    <p class="mut chico" style="margin:10px 0 0">Cada fondo contra su cartera de la semana anterior, ponderado por su patrimonio de hoy: así el cambio muestra cómo se reacomodó la cartera y no las suscripciones o rescates. La CAFCI informa los principales activos de cada fondo, así que el cambio de peso mezcla compras y ventas con la variación de precio, y un activo que "sale" puede haber quedado debajo de los principales.</p></div>
   <div class="grid2" style="margin-top:18px">
     <div class="card"><h3>Activos más tenidos por la industria <span class="der"><select id="ta-cat"></select></span></h3><div class="scroll ta-caja"><table id="ta"></table></div><div class="pag" id="ta-pag"></div></div>
     <div class="card"><h3>¿Qué fondos tienen…?</h3>
@@ -522,7 +537,62 @@ function carteraHTML(x){
   return `<div style="padding:8px 4px 6px 18px;max-width:860px"><div class="mut chico" style="margin-bottom:6px">Cartera al ${fd(c.fecha)}${c.fecha&&dias(META.fecha,c.fecha)>20?' <span class="down">(desactualizada)</span>':""} · por tipo de activo:</div>
     <div class="apil" style="margin-bottom:4px">${apil.map(([k,p])=>`<i style="width:${p}%;background:${CATC[k]||"#878787"}" title="${k}: ${nf(p,1)}%"></i>`).join("")}</div>
     <div style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:8px">${apil.map(([k,p])=>`${catTag(k)}<span class="chico" style="margin-left:-8px">&nbsp;${nf(p,1)}%</span>`).join("")}</div></div>
-    <div class="cart">${c.items.map(([n,p,k,t])=>`<div>${esc(n)}${tkTag(t)}</div><div>${catTag(k)}</div><div class="cb"><i style="width:${(p/mx*100).toFixed(1)}%;background:${CATC[k]||"#878787"}"></i></div><div style="text-align:right">${nf(p,1)}%</div>`).join("")}</div>`;
+    <div class="cart">${c.items.map(([n,p,k,t])=>`<div>${esc(n)}${tkTag(t)}</div><div>${catTag(k)}</div><div class="cb"><i style="width:${(p/mx*100).toFixed(1)}%;background:${CATC[k]||"#878787"}"></i></div><div style="text-align:right">${nf(p,1)}%</div>`).join("")}</div>`
+    + cambiosHTML(c);
+}
+// ---- rotación: cartera de cada fondo contra la de la semana anterior
+const ppTxt = (v,d=1) => `<span class="${v>0?"up":v<0?"down":"mut"}">${v>0?"+":v<0?"−":""}${nf(Math.abs(v),d)} pp</span>`;
+const pesoCat = items => { const m={}; items.forEach(([n,p,k])=>m[k]=(m[k]||0)+p); return m; };
+const pesoAct = items => { const m={}; items.forEach(([n,p,k,t])=>{ if(k==="Resto y otros") return; const key=t||n; (m[key]=m[key]||{n,k,t,p:0}).p+=p; }); return m; };
+function cambiosHTML(c){
+  if(!c.prev||!c.prev.items||!c.prev.items.length) return "";
+  const A=pesoCat(c.prev.items), B=pesoCat(c.items);
+  const cats=[...new Set([...Object.keys(A),...Object.keys(B)])].map(k=>[k,(B[k]||0)-(A[k]||0)]).filter(([,d])=>Math.abs(d)>=0.1).sort((a,b)=>b[1]-a[1]);
+  const a=pesoAct(c.prev.items), b=pesoAct(c.items);
+  const L=[...new Set([...Object.keys(a),...Object.keys(b)])].map(key=>{ const x=b[key]||a[key]; return {...x, a:(a[key]||{p:0}).p, b:(b[key]||{p:0}).p}; })
+    .map(x=>({...x,d:x.b-x.a})).filter(x=>Math.abs(x.d)>=0.05).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d)).slice(0,14);
+  return `<div class="cmb"><div class="mut chico" style="margin:6px 0 2px">Cambios contra la cartera al ${fd(c.prev.fecha)} · por tipo de activo:</div>
+    <div class="cmb-cats">${cats.length?cats.map(([k,d])=>`<span>${catTag(k)} ${ppTxt(d)}</span>`).join(""):'<span class="mut">sin cambios de peso</span>'}</div>
+    ${L.length?`<table><thead><tr><th class="iz">Activo</th><th class="iz">Tipo</th><th>Antes</th><th>Ahora</th><th>Cambio</th></tr></thead><tbody>${L.map(x=>`<tr><td class="iz">${esc(x.n)}${tkTag(x.t)}${!x.a?'<span class="ent">entró</span>':!x.b?'<span class="ent sal">salió</span>':""}</td><td class="iz">${catTag(x.k)}</td><td>${x.a?nf(x.a,1)+"%":"—"}</td><td>${x.b?nf(x.b,1)+"%":"—"}</td><td>${ppTxt(x.d)}</td></tr>`).join("")}</tbody></table>`:""}</div>`;
+}
+function rotacion(){
+  const PF=pnPorFondo(), sem=CART.semana||"", desde=sem?new Date(new Date(sem+"T12:00:00")-10*864e5).toISOString().slice(0,10):"";
+  const st=$("#rot-tipo"); if(st.options.length<2){ st.innerHTML=`<option value="">Todos los fondos</option>`+[...new Set(F.map(f=>f.tipo))].sort().map(t=>`<option>${t}</option>`).join(""); st.onchange=rotacion; }
+  const tipo=st.value, vista=$("#rot-v .chip.on").dataset.v;
+  const cat={}, act={}; let pn=0, n=0, f1=null, f0=null;
+  for(const [fid,e] of Object.entries(PF)){ const c=CART.fondos[fid];
+    if(!c||!c.prev||!c.items||!c.items.length||(tipo&&e.tipo!==tipo)||(desde&&c.fecha<desde)) continue;
+    pn+=e.pn; n++; f1=!f1||c.fecha>f1?c.fecha:f1; f0=!f0||c.prev.fecha<f0?c.prev.fecha:f0;
+    const A=pesoCat(c.prev.items), B=pesoCat(c.items);
+    for(const k of new Set([...Object.keys(A),...Object.keys(B)])){ const z=cat[k]=cat[k]||{a:0,b:0}; z.a+=e.pn*(A[k]||0)/100; z.b+=e.pn*(B[k]||0)/100; }
+    const a=pesoAct(c.prev.items), b=pesoAct(c.items);
+    for(const key of new Set([...Object.keys(a),...Object.keys(b)])){ const x=b[key]||a[key], z=act[key]=act[key]||{n:x.n,k:x.k,t:x.t,a:0,b:0,ent:0,sal:0,fondos:0};
+      z.a+=e.pn*(a[key]?a[key].p:0)/100; z.b+=e.pn*(b[key]?b[key].p:0)/100; z.fondos++; if(!a[key]) z.ent++; if(!b[key]) z.sal++; }
+  }
+  const tot=F.filter(f=>!tipo||f.tipo===tipo).reduce((s,f)=>s+f.pn_pesos,0);
+  $("#rot-pie").textContent = n ? `${n} fondos con cartera nueva · ${nf(pn/tot*100,0)}% del patrimonio${tipo?" de "+tipo:""} · semanas al ${fd(f0)}${f0!==f1?" (o la anterior de cada fondo)":""} → ${fd(f1)}` : "";
+  if(!n){ $("#rot-txt").innerHTML=""; $("#rot").innerHTML=`<div class="vacio">Todavía no hay dos semanas de cartera para comparar${tipo?" en "+esc(tipo):""}.</div>`; return; }
+  const C=Object.entries(cat).map(([k,z])=>({k,a:z.a,b:z.b,d:z.b-z.a,pp:(z.b-z.a)/pn*100})).filter(x=>x.k!=="Resto y otros"&&Math.abs(x.pp)>=0.01).sort((x,y)=>y.d-x.d);
+  const sube=C.filter(x=>x.pp>=0.1).slice(0,2), baja=C.filter(x=>x.pp<=-0.1).slice(-2).reverse();
+  const lista = L => L.map(x=>`<b>${esc(x.k)}</b> (${ppTxt(x.pp)})`).join(" y ");
+  $("#rot-txt").innerHTML = sube.length&&baja.length ? `Rotación ${tipo?"en los fondos de "+esc(tipo):"de la industria"}: bajaron ${lista(baja)} y subieron ${lista(sube)}, en puntos del patrimonio con cartera nueva.`
+    : sube.length ? `${tipo?"En los fondos de "+esc(tipo):"En la industria"} subió ${lista(sube)}, sin bajas relevantes.` : baja.length ? `${tipo?"En los fondos de "+esc(tipo):"En la industria"} bajó ${lista(baja)}, sin subas relevantes.` : "Sin cambios relevantes de composición en la semana.";
+  if(vista==="cat"){
+    $("#rot-cat").hidden=true;
+    const mx=Math.max(...C.map(x=>Math.abs(x.pp)),0.1);
+    $("#rot").innerHTML = C.map(x=>`<div class="rot-f"><div>${catTag(x.k)}</div><div class="rot-b"><i style="${x.pp>=0?`left:50%;width:${(x.pp/mx*50).toFixed(2)}%`:`right:50%;width:${(-x.pp/mx*50).toFixed(2)}%`};background:${CATC[x.k]||"#878787"}"></i></div><div style="text-align:right">${x.d>=0?"+":"−"}${plata(Math.abs(x.d),"ARS")}</div><div style="text-align:right">${ppTxt(x.pp,2)}</div></div>`).join("")
+      + `<div class="mut chico" style="margin-top:6px">Barra: cambio en puntos del patrimonio de esos fondos · monto: cambio estimado de tenencia valuado al patrimonio de hoy.</div>`;
+  } else {
+    const sc=$("#rot-cat"); sc.hidden=false; if(sc.options.length<2){ sc.innerHTML=`<option value="-liq">Sin plazo fijo, cuentas ni cauciones</option><option value="">Todos los activos</option>`+Object.keys(CATC).filter(k=>k!=="Resto y otros").map(k=>`<option>${k}</option>`).join(""); sc.onchange=rotacion; }
+    const LIQ=["Plazo fijo","Cuentas a la vista","Cauciones"];
+    const A=Object.values(act).filter(x=>x.k!=="Resto y otros"&&(!sc.value||(sc.value==="-liq"?!LIQ.includes(x.k):x.k===sc.value))).map(x=>({...x,d:x.b-x.a}));
+    const fila = x => `<tr class="clic" data-q="${esc(x.t||x.n)}" style="cursor:pointer"><td class="iz"><b>${esc(x.n)}</b>${tkTag(x.t)}<div>${catTag(x.k)}</div></td><td>${x.a?plata(x.a,"ARS"):"—"}</td><td>${x.b?plata(x.b,"ARS"):"—"}</td><td class="${x.d>0?"up":"down"}">${x.d>0?"+":"−"}${plata(Math.abs(x.d),"ARS")}</td><td class="chico">${x.ent?`<span class="up">${x.ent} ${x.ent===1?"entró":"entraron"}</span>`:""}${x.ent&&x.sal?" · ":""}${x.sal?`<span class="down">${x.sal} ${x.sal===1?"salió":"salieron"}</span>`:""}${!x.ent&&!x.sal?`<span class="mut">${x.fondos} ${x.fondos===1?"fondo":"fondos"}</span>`:""}</td></tr>`;
+    const cab = `<thead><tr><th class="iz">Activo</th><th>Antes</th><th>Ahora</th><th>Cambio</th><th>Fondos</th></tr></thead>`;
+    const up=A.filter(x=>x.d>0).sort((x,y)=>y.d-x.d).slice(0,15), dn=A.filter(x=>x.d<0).sort((x,y)=>x.d-y.d).slice(0,15);
+    $("#rot").innerHTML = `<div class="rot-2"><div><h4 class="up">Más aumentaron</h4><div class="scroll"><table>${cab}<tbody>${up.map(fila).join("")||'<tr><td class="vacio" colspan="5">Sin datos.</td></tr>'}</tbody></table></div></div>
+      <div><h4 class="down">Más bajaron</h4><div class="scroll"><table>${cab}<tbody>${dn.map(fila).join("")||'<tr><td class="vacio" colspan="5">Sin datos.</td></tr>'}</tbody></table></div></div></div>
+      <div class="mut chico" style="margin-top:6px">Tenencia estimada = patrimonio de hoy de cada fondo × % del activo en su cartera. Tocá un activo para ver qué fondos lo tienen.</div>`;
+  }
 }
 const filaCartera = (x,id,cols) => carteraDe(x) ? `<tr class="det" data-d="${id}" hidden><td colspan="${cols}" style="white-space:normal;text-align:left">${carteraHTML(x)}</td></tr>` : "";
 // ---- benchmarks
@@ -694,6 +764,7 @@ function carteras(){
   $("#ta").innerHTML=`<thead><tr><th>#</th><th class="iz">Activo</th><th class="iz">Tipo</th><th>Monto estimado</th><th>Fondos</th></tr></thead><tbody>`+
     (L.length?L.map((a,i)=>`<tr class="clic" data-q="${esc(a.t||a.n)}" style="cursor:pointer"><td class="mut">${i+1}</td><td class="iz"><b>${esc(a.n)}</b>${tkTag(a.t)}</td><td class="iz">${catTag(a.k)}</td><td>${plata(a.monto,"ARS")}</td><td>${a.fondos}</td></tr>`).join(""):`<tr><td colspan="5" class="vacio">Sin datos.</td></tr>`)+`</tbody>`;
   quienTiene();
+  rotacion();
 }
 function quienTiene(){
   const sinAc = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -711,6 +782,8 @@ $("#qt").oninput = quienTiene;
 let taN=25;
 $("#ta-pag").onclick = e => { const b=e.target.closest("button"); if(!b) return; taN=+b.dataset.n; carteras(); };
 $("#ta").onclick = e => { const tr=e.target.closest("tr.clic"); if(!tr) return; $("#qt").value=tr.dataset.q; quienTiene(); };
+$("#rot").onclick = e => { const tr=e.target.closest("tr.clic"); if(!tr) return; $("#qt").value=tr.dataset.q; quienTiene(); $("#qt").scrollIntoView({behavior:"smooth",block:"center"}); };
+$("#rot-v").onclick = e => { const b=e.target.closest(".chip"); if(!b) return; $("#rot-v .chip.on").classList.remove("on"); b.classList.add("on"); rotacion(); };
 
 async function cargar(n){ try{ const r=await fetch(`data/${n}.json?t=${Date.now()}`); return r.ok? await r.json(): null; }catch(e){ return null; } }
 
