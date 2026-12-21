@@ -26,6 +26,8 @@ jobs:
       - run: pip install requests
       - name: Bajar planilla de la CAFCI
         run: python -u scripts/fci.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Guardar cambios
         run: |
           git config user.name "fci-bot"
