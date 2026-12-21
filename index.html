@@ -421,7 +421,8 @@
   <div class="card"><h3>Composición por tipo de fondo <span class="der mut chico" id="cp-pie"></span></h3><div id="cp"></div></div>
   <div class="card" id="rot-card" style="margin-top:18px"><h3>Rotación de carteras <span class="der mut chico" id="rot-pie"></span></h3>
     <div class="filtros"><span class="vista" id="rot-v"><button class="chip on" data-v="cat">Por tipo de activo</button><button class="chip" data-v="act">Por activo</button><button class="chip" data-v="fon">Por fondo</button><button class="chip" data-v="ges">Por sociedad gerente</button></span>
-      <span class="sep"></span><select id="rot-tipo"><option value="">Todos los fondos</option></select><select id="rot-cat" hidden></select></div>
+      <span class="sep"></span><select id="rot-tipo"><option value="">Todos los fondos</option></select><select id="rot-cat" hidden></select>
+      <input class="buscar" id="rot-q" placeholder="Filtrar por activo: TZXD6, GD30, Lecap, YPF…" style="flex:1;min-width:220px"></div>
     <div class="rot-txt" id="rot-txt"></div><div id="rot"></div>
     <p class="mut chico" style="margin:10px 0 0">Cada fondo contra su cartera de la semana anterior, ponderado por su patrimonio de hoy: así el cambio muestra cómo se reacomodó la cartera y no las suscripciones o rescates. La CAFCI informa los principales activos de cada fondo, así que el cambio de peso mezcla compras y ventas con la variación de precio, y un activo que "sale" puede haber quedado debajo de los principales.</p></div>
   <div class="grid2" style="margin-top:18px">
@@ -564,12 +565,16 @@ function rotacion(){
   const st=$("#rot-tipo"); if(st.options.length<2){ st.innerHTML=`<option value="">Todos los fondos</option>`+[...new Set(F.map(f=>f.tipo))].sort().map(t=>`<option>${t}</option>`).join(""); st.onchange=rotacion; }
   const tipo=st.value, vista=$("#rot-v .chip.on").dataset.v;
   const cat={}, act={}, FON=[]; let pn=0, n=0, f1=null, f0=null;
+  const sinAc = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const qq = sinAc($("#rot-q").value.trim()), QQ = qq.toUpperCase(), hayQ = qq.length>=2;
+  const coincide = (nom,t) => (t && t.split("/").some(x=>x===QQ || (QQ.length>=3 && x.startsWith(QQ)))) || sinAc(nom).includes(qq);
   for(const [fid,e] of Object.entries(PF)){ const c=CART.fondos[fid];
     if(!c||!c.prev||!c.items||!c.items.length||(tipo&&e.tipo!==tipo)||(desde&&c.fecha<desde)) continue;
     pn+=e.pn; n++; f1=!f1||c.fecha>f1?c.fecha:f1; f0=!f0||c.prev.fecha<f0?c.prev.fecha:f0;
     const A=pesoCat(c.prev.items), B=pesoCat(c.items), dc={};
     for(const k of new Set([...Object.keys(A),...Object.keys(B)])){ const z=cat[k]=cat[k]||{a:0,b:0}; z.a+=e.pn*(A[k]||0)/100; z.b+=e.pn*(B[k]||0)/100; if(k!=="Resto y otros") dc[k]=(B[k]||0)-(A[k]||0); }
-    FON.push({fid, ...e, fecha:c.fecha, prev:c.prev.fecha, dc, rot:Object.values(dc).reduce((s,v)=>s+Math.abs(v),0)/2});
+    let qa=0, qb=0, qn=[]; if(hayQ){ c.prev.items.forEach(([nm,p,k,t])=>{ if(coincide(nm,t)){ qa+=p; qn.push(t||nm); } }); c.items.forEach(([nm,p,k,t])=>{ if(coincide(nm,t)){ qb+=p; qn.push(t||nm); } }); }
+    FON.push({fid, ...e, fecha:c.fecha, prev:c.prev.fecha, dc, rot:Object.values(dc).reduce((s,v)=>s+Math.abs(v),0)/2, qa, qb, qn:[...new Set(qn)]});
     const a=pesoAct(c.prev.items), b=pesoAct(c.items);
     for(const key of new Set([...Object.keys(a),...Object.keys(b)])){ const x=b[key]||a[key], z=act[key]=act[key]||{n:x.n,k:x.k,t:x.t,a:0,b:0,ent:0,sal:0,fondos:0};
       z.a+=e.pn*(a[key]?a[key].p:0)/100; z.b+=e.pn*(b[key]?b[key].p:0)/100; z.fondos++; if(!a[key]) z.ent++; if(!b[key]) z.sal++; }
@@ -582,6 +587,35 @@ function rotacion(){
   const lista = L => L.map(x=>`<b>${esc(x.k)}</b> (${ppTxt(x.pp)})`).join(" y ");
   $("#rot-txt").innerHTML = sube.length&&baja.length ? `Rotación ${tipo?"en los fondos de "+esc(tipo):"de la industria"}: bajaron ${lista(baja)} y subieron ${lista(sube)}, en puntos del patrimonio con cartera nueva.`
     : sube.length ? `${tipo?"En los fondos de "+esc(tipo):"En la industria"} subió ${lista(sube)}, sin bajas relevantes.` : baja.length ? `${tipo?"En los fondos de "+esc(tipo):"En la industria"} bajó ${lista(baja)}, sin subas relevantes.` : "Sin cambios relevantes de composición en la semana.";
+  if(hayQ){
+    if(vista==="cat"){ $("#rot-v .chip.on").classList.remove("on"); $('#rot-v [data-v="act"]').classList.add("on"); return rotacion(); }
+    const Fq=FON.filter(f=>f.qa||f.qb).map(f=>({...f, da:f.pn*(f.qb-f.qa)/100}));
+    const sube=Fq.filter(f=>f.da>0), baja=Fq.filter(f=>f.da<0), sum=L=>L.reduce((s,f)=>s+f.da,0);
+    const antes=Fq.reduce((s,f)=>s+f.pn*f.qa/100,0), ahora=Fq.reduce((s,f)=>s+f.pn*f.qb/100,0), neto=ahora-antes;
+    const nomQ=esc($("#rot-q").value.trim());
+    $("#rot-txt").innerHTML = Fq.length ? `<b>${nomQ}</b>${tipo?" en fondos de "+esc(tipo):""}: ${sube.length} ${sube.length===1?"fondo lo sumó o aumentó":"fondos lo sumaron o aumentaron"} (<span class="up">+${plata(sum(sube),"ARS")}</span>) y ${baja.length} ${baja.length===1?"lo bajó o sacó":"lo bajaron o sacaron"} (<span class="down">−${plata(-sum(baja),"ARS")}</span>). Neto: <b class="${neto>=0?"up":"down"}">${neto>=0?"+":"−"}${plata(Math.abs(neto),"ARS")}</b> · tenencia estimada ${plata(antes,"ARS")} → ${plata(ahora,"ARS")}`
+      : `Ningún fondo con cartera nueva tiene <b>${nomQ}</b>${tipo?" entre los de "+esc(tipo):""}.`;
+    const cambio = f => `<span class="${f.da>0?"up":f.da<0?"down":"mut"}">${f.da>0?"+":f.da<0?"−":""}${plata(Math.abs(f.da),"ARS")}</span><div>${ppTxt(f.qb-f.qa)}</div>`;
+    const tablaQ = (L, conGes=true) => `<table class="rot-t"><thead><tr><th class="iz">Fondo</th><th class="iz">Tipo</th><th>Patrimonio</th><th>Antes</th><th>Ahora</th><th>Cambio</th></tr></thead><tbody>`
+      + L.map(f=>`<tr class="clic" data-f="${esc(f.fondo)}" style="cursor:pointer"><td class="iz"><b>${esc(f.fondo)}</b>${!f.qa?'<span class="ent">entró</span>':!f.qb?'<span class="ent sal">salió</span>':""}${conGes?`<div class="mut chico">${esc(f.gerente||"")}</div>`:""}<div class="mut chico">${esc(f.qn.slice(0,3).join(", "))}${f.qn.length>3?"…":""}</div></td><td class="iz">${esc(f.tipo)}</td><td>${plata(f.pn,"ARS")}</td><td>${f.qa?nf(f.qa,1)+"%":"—"}</td><td>${f.qb?nf(f.qb,1)+"%":"—"}</td><td>${cambio(f)}</td></tr>`).join("") + `</tbody></table>`;
+    const pag = (N,T,txt) => `<div class="pag" id="rot-pag"><span>Mostrando ${nf(Math.min(N,T))} de ${nf(T)} ${txt}</span>${T>N?`<button data-n="${N+25}">Ver 25 más</button><button data-n="99999">Ver todos</button>`:""}</div>`;
+    if(vista==="fon"){
+      $("#rot-cat").hidden=true;
+      const L=Fq.sort((x,y)=>Math.abs(y.da)-Math.abs(x.da));
+      $("#rot").innerHTML = L.length ? `<div class="scroll">${tablaQ(L.slice(0,rotN))}</div>${pag(rotN,L.length,"fondos")}<div class="mut chico" style="margin-top:6px">% del patrimonio de cada fondo en ${nomQ} en la semana anterior y en la última; el cambio en $ está valuado al patrimonio de hoy. Tocá un fondo para verlo en el buscador.</div>` : "";
+      return;
+    }
+    if(vista==="ges"){
+      $("#rot-cat").hidden=true;
+      const G={}; Fq.forEach(f=>{ const g=G[f.gerente]=G[f.gerente]||{g:f.gerente,a:0,b:0,da:0,F:[]}; g.a+=f.pn*f.qa/100; g.b+=f.pn*f.qb/100; g.da+=f.da; g.F.push(f); });
+      const L=Object.values(G).sort((x,y)=>Math.abs(y.da)-Math.abs(x.da));
+      $("#rot").innerHTML = L.length ? `<div class="scroll"><table class="rot-t"><thead><tr><th class="iz">Sociedad gerente</th><th>Fondos</th><th>Tenencia antes</th><th>Tenencia ahora</th><th>Cambio</th></tr></thead><tbody>`
+        + L.slice(0,rotN).map((g,i)=>`<tr class="ges" data-i="${i}" style="cursor:pointer"><td class="iz"><b>▸ ${esc(g.g)}</b></td><td>${g.F.length}</td><td>${g.a?plata(g.a,"ARS"):"—"}</td><td>${g.b?plata(g.b,"ARS"):"—"}</td><td class="${g.da>0?"up":g.da<0?"down":"mut"}">${g.da>0?"+":g.da<0?"−":""}${plata(Math.abs(g.da),"ARS")}</td></tr>
+          <tr class="ges-det" data-i="${i}" hidden><td colspan="5">${tablaQ(g.F.sort((x,y)=>Math.abs(y.da)-Math.abs(x.da)), false)}</td></tr>`).join("") + `</tbody></table></div>${pag(rotN,L.length,"sociedades gerentes")}
+        <div class="mut chico" style="margin-top:6px">Tenencia estimada de ${nomQ} sumando los fondos de cada sociedad gerente (patrimonio de hoy × % en cartera). Tocá una para ver sus fondos.</div>` : "";
+      return;
+    }
+  }
   // por fondo y por sociedad gerente: rotación = mitad de la suma de los cambios de peso por tipo de activo (lo que salió de un lado y entró en otro)
   const movs = (dc, n=2) => { const L=Object.entries(dc).filter(([,v])=>Math.abs(v)>=0.1);
     const b=L.filter(([,v])=>v<0).sort((x,y)=>x[1]-y[1]).slice(0,n), s=L.filter(([,v])=>v>0).sort((x,y)=>y[1]-x[1]).slice(0,n);
@@ -618,7 +652,7 @@ function rotacion(){
   } else {
     const sc=$("#rot-cat"); sc.hidden=false; if(sc.options.length<2){ sc.innerHTML=`<option value="-liq">Sin plazo fijo, cuentas ni cauciones</option><option value="">Todos los activos</option>`+Object.keys(CATC).filter(k=>k!=="Resto y otros").map(k=>`<option>${k}</option>`).join(""); sc.onchange=rotacion; }
     const LIQ=["Plazo fijo","Cuentas a la vista","Cauciones"];
-    const A=Object.values(act).filter(x=>x.k!=="Resto y otros"&&(!sc.value||(sc.value==="-liq"?!LIQ.includes(x.k):x.k===sc.value))).map(x=>({...x,d:x.b-x.a}));
+    const A=Object.values(act).filter(x=>x.k!=="Resto y otros"&&(hayQ?coincide(x.n,x.t):(!sc.value||(sc.value==="-liq"?!LIQ.includes(x.k):x.k===sc.value)))).map(x=>({...x,d:x.b-x.a}));
     const fila = x => `<tr class="clic" data-q="${esc(x.t||x.n)}" style="cursor:pointer"><td class="iz"><b>${esc(x.n)}</b>${tkTag(x.t)}<div>${catTag(x.k)}</div></td><td>${x.a?plata(x.a,"ARS"):"—"}</td><td>${x.b?plata(x.b,"ARS"):"—"}</td><td class="${x.d>0?"up":"down"}">${x.d>0?"+":"−"}${plata(Math.abs(x.d),"ARS")}</td><td class="chico">${x.ent?`<span class="up">${x.ent} ${x.ent===1?"entró":"entraron"}</span>`:""}${x.ent&&x.sal?" · ":""}${x.sal?`<span class="down">${x.sal} ${x.sal===1?"salió":"salieron"}</span>`:""}${!x.ent&&!x.sal?`<span class="mut">${x.fondos} ${x.fondos===1?"fondo":"fondos"}</span>`:""}</td></tr>`;
     const cab = `<thead><tr><th class="iz">Activo</th><th>Antes</th><th>Ahora</th><th>Cambio</th><th>Fondos</th></tr></thead>`;
     const up=A.filter(x=>x.d>0).sort((x,y)=>y.d-x.d).slice(0,15), dn=A.filter(x=>x.d<0).sort((x,y)=>x.d-y.d).slice(0,15);
@@ -820,6 +854,7 @@ $("#rot").onclick = e => {
   const g=e.target.closest("tr.ges"); if(g){ const d=$(`#rot tr.ges-det[data-i="${g.dataset.i}"]`); d.hidden=!d.hidden; g.querySelector("b").textContent=(d.hidden?"▸ ":"▾ ")+g.querySelector("b").textContent.slice(2); return; }
   const fo=e.target.closest("tr.clic[data-f]"); if(fo){ $("#bq").value=fo.dataset.f; $("#bq").dispatchEvent(new Event("input")); const a=document.querySelector('a[href="#buscador"]'); if(a) a.click(); setTimeout(()=>$("#buscador").scrollIntoView({behavior:"smooth",block:"start"}),100); return; }
   const tr=e.target.closest("tr.clic"); if(!tr) return; $("#qt").value=tr.dataset.q; quienTiene(); $("#qt").scrollIntoView({behavior:"smooth",block:"center"}); };
+let rotQt; $("#rot-q").oninput = () => { clearTimeout(rotQt); rotQt=setTimeout(()=>{ rotN=25; rotacion(); }, 250); };
 $("#rot-v").onclick = e => { const b=e.target.closest(".chip"); if(!b) return; $("#rot-v .chip.on").classList.remove("on"); b.classList.add("on"); rotN=25; rotacion(); };
 
 async function cargar(n){ try{ const r=await fetch(`data/${n}.json?t=${Date.now()}`); return r.ok? await r.json(): null; }catch(e){ return null; } }
