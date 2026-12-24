@@ -439,9 +439,64 @@ def main():
     registrar_dia(fechas, fondos, actual=True)
 
 
+def sin_variacion(filas, fecha):
+    """Cuántas clases con patrimonio de esa fecha vienen sin rendimiento del día (y sobre cuántas)."""
+    L = [f for f in filas if f.get("fecha") == fecha and (f.get("pn") or 0) > 0]
+    return sum(1 for f in L if f.get("var_d") is None), len(L)
+
+
+def versiones_previas(fecha):
+    """fondos.json actual y, si hace falta, las versiones de hoy del historial del repo (API pública de GitHub),
+    de la más nueva a la más vieja, como dict id -> fila, solo las que son de esa misma fecha."""
+    docs = [leer("fondos.json", {})]
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    if repo:
+        try:
+            hdr = dict(UA, **({"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"]} if os.environ.get("GITHUB_TOKEN") else {}))
+            commits = requests.get(f"https://api.github.com/repos/{repo}/commits", params={"path": "data/fondos.json", "per_page": 8},
+                                   headers=hdr, timeout=30).json()
+            for c in commits if isinstance(commits, list) else []:
+                try:
+                    docs.append(requests.get(f"https://raw.githubusercontent.com/{repo}/{c['sha']}/data/fondos.json", timeout=60).json())
+                except Exception:
+                    pass
+        except Exception as e:
+            print(f"Versiones previas: {e}")
+    for d in docs:
+        if d.get("fecha") == fecha and d.get("claves") and d.get("filas"):
+            yield {r["id"]: r for r in (dict(zip(d["claves"], x)) for x in d["filas"])}
+
+
+def completar_planilla(fondos, fecha):
+    """A veces la CAFCI publica la planilla del día nuevo con pocas clases cargadas y el resto con el dato de ayer pero
+    SIN rendimientos ni patrimonio anterior (pasó el 24/12/2026). Si a más de la mitad de las clases de la fecha les
+    falta la variación, se completan con la mejor versión anterior de esa misma fecha (la de la corrida previa)."""
+    falta, total = sin_variacion(fondos, fecha)
+    if not total or falta <= total / 2:
+        return fondos
+    for prev in versiones_previas(fecha):
+        f0, t0 = sin_variacion(prev.values(), fecha)
+        if t0 and f0 > t0 / 2:      # esa versión también vino incompleta: probar con una más vieja
+            continue
+        puestas = 0
+        for f in fondos:
+            o = prev.get(f["id"])
+            if f["fecha"] == fecha and f.get("var_d") is None and o and o.get("fecha") == fecha and o.get("var_d") is not None:
+                f.update(o); puestas += 1
+        ids = {f["id"] for f in fondos}
+        nuevas = [dict(o) for k, o in prev.items() if k not in ids and o.get("fecha") == fecha]   # clases que la planilla incompleta ni trajo
+        fondos = fondos + nuevas
+        print(f"Planilla incompleta ({falta} de {total} clases sin rendimiento): {puestas} completadas y {len(nuevas)} recuperadas de la versión anterior")
+        return fondos
+    print(f"Planilla incompleta ({falta} de {total} clases sin rendimiento) y sin versión anterior completa para {fecha}")
+    return fondos
+
+
 def registrar_dia(fechas, fondos, actual=True):
     """actual=True: escribe fondos.json, la foto y el punto del historial. actual=False (revisión de un día anterior):
     solo la foto y el punto del historial de esa fecha."""
+    if actual:
+        fondos = completar_planilla(fondos, fecha_de(fondos))
     unicas = {}
     for f in fondos:   # algunas planillas repiten filas de la misma clase: queda una sola (la de fecha más nueva)
         if f["id"] not in unicas or f["fecha"] >= unicas[f["id"]]["fecha"]:
