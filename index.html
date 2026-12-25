@@ -569,7 +569,7 @@ function rotacion(){
   const qq = sinAc($("#rot-q").value.trim()), QQ = qq.toUpperCase(), hayQ = qq.length>=2;
   const coincide = (nom,t) => (t && t.split("/").some(x=>x===QQ || (QQ.length>=3 && x.startsWith(QQ)))) || sinAc(nom).includes(qq);
   for(const [fid,e] of Object.entries(PF)){ const c=CART.fondos[fid];
-    if(!c||!c.prev||!c.items||!c.items.length||(tipo&&e.tipo!==tipo)||(desde&&c.fecha<desde)) continue;
+    if(!c||!c.prev||!c.items||!c.items.length||(tipo&&e.tipo!==tipo)||(desde&&c.fecha<desde)||dias(c.fecha,c.prev.fecha)>35) continue;   // la anterior tiene que ser de hasta 5 semanas antes
     pn+=e.pn; n++; f1=!f1||c.fecha>f1?c.fecha:f1; f0=!f0||c.prev.fecha<f0?c.prev.fecha:f0;
     const A=pesoCat(c.prev.items), B=pesoCat(c.items), dc={};
     for(const k of new Set([...Object.keys(A),...Object.keys(B)])){ const z=cat[k]=cat[k]||{a:0,b:0}; z.a+=e.pn*(A[k]||0)/100; z.b+=e.pn*(B[k]||0)/100; if(k!=="Resto y otros") dc[k]=(B[k]||0)-(A[k]||0); }
@@ -580,8 +580,9 @@ function rotacion(){
       z.a+=e.pn*(a[key]?a[key].p:0)/100; z.b+=e.pn*(b[key]?b[key].p:0)/100; z.fondos++; if(!a[key]) z.ent++; if(!b[key]) z.sal++; }
   }
   const tot=F.filter(f=>!tipo||f.tipo===tipo).reduce((s,f)=>s+f.pn_pesos,0);
-  $("#rot-pie").textContent = n ? `${n} fondos con cartera nueva · ${nf(pn/tot*100,0)}% del patrimonio${tipo?" de "+tipo:""} · semanas al ${fd(f0)}${f0!==f1?" (o la anterior de cada fondo)":""} → ${fd(f1)}` : "";
-  if(!n){ $("#rot-txt").innerHTML=""; $("#rot").innerHTML=`<div class="vacio">Todavía no hay dos semanas de cartera para comparar${tipo?" en "+esc(tipo):""}.</div>`; return; }
+  const poco = n && pn/tot < 0.25;   // pocos fondos comparables (p. ej. mientras la CAFCI no publica la cartera siguiente)
+  $("#rot-pie").textContent = n && !poco ? `${n} ${n===1?"fondo":"fondos"} con cartera nueva · ${nf(pn/tot*100,0)}% del patrimonio${tipo?" de "+tipo:""} · semanas al ${fd(f0)}${f0!==f1?" (o la anterior de cada fondo)":""} → ${fd(f1)}` : "";
+  if(!n || poco){ $("#rot-txt").innerHTML=""; $("#rot").innerHTML=`<div class="vacio">La última cartera que publicó la CAFCI es la del ${sem?fd(sem):"—"}. La rotación aparece cuando publique la siguiente y se pueda comparar cada fondo contra su cartera anterior${tipo?" (en "+esc(tipo)+")":""}.<br><span class="chico">La CAFCI publica las carteras con unas semanas de atraso.</span></div>`; return; }
   const C=Object.entries(cat).map(([k,z])=>({k,a:z.a,b:z.b,d:z.b-z.a,pp:(z.b-z.a)/pn*100})).filter(x=>x.k!=="Resto y otros"&&Math.abs(x.pp)>=0.01).sort((x,y)=>y.d-x.d);
   const sube=C.filter(x=>x.pp>=0.1).slice(0,2), baja=C.filter(x=>x.pp<=-0.1).slice(-2).reverse();
   const lista = L => L.map(x=>`<b>${esc(x.k)}</b> (${ppTxt(x.pp)})`).join(" y ");
@@ -1379,10 +1380,14 @@ function fechas(){
   $("#al-buscador").innerHTML = `al <b>${fd(META.fecha)}</b>`;
   $("#al-comparador").innerHTML = `al <b>${fd(META.fecha)}</b>`;
   // carteras: cada fondo informa la suya; se muestra la fecha más común y el rango
-  const fs = Object.values(CART.fondos||{}).map(v=>v.fecha).filter(Boolean).sort();
-  if(fs.length){ const c={}; fs.forEach(f=>c[f]=(c[f]||0)+1); const moda=Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0];
+  // la fecha de referencia es la última cartera que publicó la CAFCI (CART.semana); las fechas posteriores a esa son
+  // de fichas todavía no releídas con la fecha corregida (hasta el 25/12/2026 se guardaba la de la cuotaparte)
+  const sem = CART.fecha_cartera && CART.semana ? CART.semana : null;
+  const fs = Object.values(CART.fondos||{}).map(v=>v.fecha).filter(f=>f && (!sem || f<=sem)).sort();
+  if(fs.length){ const c={}; fs.forEach(f=>c[f]=(c[f]||0)+1); const moda=sem || Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0];
+    const tot=Object.values(CART.fondos||{}).filter(v=>v.items&&v.items.length).length;
     if($("#tf-cart")) $("#tf-cart").textContent = window.__tfCart = "al " + fnum(moda);
-    $("#al-carteras").innerHTML = `mayoría al <b>${fd(moda)}</b> · ${nf(c[moda]/fs.length*100,0)}% de los fondos${fs[0]!==fs.at(-1)?` · la más vieja del ${fd(fs[0])}`:""}`; }
+    $("#al-carteras").innerHTML = `última publicada por la CAFCI: <b>${fd(moda)}</b> · ${nf((c[moda]||0)/(tot||fs.length)*100,0)}% de los fondos${fs[0]!==moda?` · la más vieja del ${fd(fs[0])}`:""}`; }
   else $("#al-carteras").innerHTML = "sin carteras cargadas todavía";
 }
 
