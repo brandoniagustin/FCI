@@ -1254,6 +1254,13 @@ function ranking(){
   let L = F.filter(f=>f.tipo===tipo && f.moneda===mon && (!bs.size || bs.has(benchNombre(f))));
   L = (porFondo ? consolidar(L) : L).filter(f=>f.pn_pesos>=min && f[rkPer]!=null && f.fecha===META.fecha);
   L.sort((a,b)=>b[rkPer]-a[rkPer]);
+  // períodos sin dato para la fecha elegida (p. ej. 12 meses antes de que existiera el historial): chip apagado y aviso claro
+  const hay = {}; ["var_d","var_m","var_a","var_12"].forEach(k=>hay[k]=F.some(f=>f[k]!=null && f.fecha===META.fecha));
+  document.querySelectorAll("#rk-per .chip").forEach(c=>{ c.style.opacity = hay[c.dataset.p] ? "" : ".45"; c.title = hay[c.dataset.p] ? "" : "Sin datos para esta fecha"; });
+  if(!hay[rkPer]){ const f0=(typeof fechasHist==="function"&&fechasHist()[0])||null;
+    const otros=["var_d","var_m","var_a","var_12"].filter(k=>hay[k]).map(k=>({var_d:"Día",var_m:"Mes",var_a:"Año",var_12:"12 meses"})[k]);
+    const lista=otros.length>1 ? otros.slice(0,-1).join(", ")+" o "+otros.at(-1) : (otros[0]||"otra fecha");
+    $("#rk").innerHTML=`<div class="vacio">No hay rendimiento ${PER[rkPer]} guardado para el ${fd(META.fecha)}${rkPer==="var_12"&&f0?` (el historial de cuotapartes empieza el ${fd(f0)}; desde el 25 dic 2026 se guarda también el que publica la CAFCI)`:""}. Probá con ${lista}.</div>`; return; }
   if(!L.length){ $("#rk").innerHTML=`<div class="vacio">No hay fondos con ese filtro. Probá bajar el patrimonio mínimo o cambiar la moneda.</div>`; return; }
   const ext = rkCant==="extremos" && L.length>20;
   const top = ext ? L.slice(0,10) : L, cola = ext ? L.slice(-10) : [];
@@ -1551,7 +1558,8 @@ async function variacionesHist(FF, elegida){
     const P0=await fotoDe(fs[0]); if(P0) vA=new Map(P0.map(f=>[f.id, f.vcp&&f.var_d!=null ? f.vcp/(1+f.var_d/100) : null]));
   }
   const vr = (m,f) => { if(!m) return null; const b=m.get(f.id); return b&&f.vcp ? (f.vcp/b-1)*100 : null; };
-  FF.forEach(f=>{ f.var_m=vr(vM,f); f.var_a=vr(vA,f); f.var_12=vr(v12,f); });
+  // si la foto trae los rendimientos que publicó la CAFCI ese día (se guardan desde el 25/12/2026), se usan esos
+  FF.forEach(f=>{ f.var_m=f.var_m??vr(vM,f); f.var_a=f.var_a??vr(vA,f); f.var_12=f.var_12??vr(v12,f); });
   return {fM, fA: fA || (vA ? fs[0] : null), f12};
 }
 async function irFecha(f){
