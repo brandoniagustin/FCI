@@ -972,6 +972,19 @@ def actualizar_carteras():
             clase_a_fondo[int(c["id"])] = int(f["id"])
     objetivo = sorted({clase_a_fondo[c] for c in clases_activas if c in clase_a_fondo})
     doc = leer("carteras.json", {"fondos": {}})
+    if not doc.get("fecha_cartera"):
+        # hasta el 25/12/2026 se guardaba la fecha de la cuotaparte en lugar de la de la cartera: se vuelven a leer todas
+        # las fichas, se descartan las carteras "anteriores" (estaban mal fechadas) y las fotos semanales viejas
+        for v in doc["fondos"].values():
+            v.pop("prev", None)
+            v["visto"] = "2000-01-01"
+        doc["semana"] = ""
+        doc["sembrado"] = True
+        doc["fecha_cartera"] = True
+        carpeta = os.path.join(DATA, "historico", "carteras", "semanas")
+        for x in (os.listdir(carpeta) if os.path.isdir(carpeta) else []):
+            os.remove(os.path.join(carpeta, x))
+        print("Carteras: se corrige la fecha (cuotaparte → cartera); se vuelven a leer todas las fichas")
     doc["clase_a_fondo"] = {str(c): clase_a_fondo[c] for c in clases_activas if c in clase_a_fondo}
     hoy = ahora().date()
     viejos = lambda fid: doc["fondos"].get(str(fid), {}).get("visto", "2000-01-01")
@@ -995,7 +1008,9 @@ def actualizar_carteras():
             return
         h = r.text
         m = re.search(r'data-pie-chart-items-value="([^"]*)"', h)
-        fe = re.search(r"Valores al (\d\d)/(\d\d)/(\d{4})", h)
+        # la ficha tiene dos "Valores al": el de la cuotaparte (diario) y, debajo de "Composición de Cartera", el de la cartera,
+        # que la CAFCI publica con varias semanas de atraso. La fecha que importa es la segunda.
+        fe = re.search(r"Composici[oó]n de Cartera.{0,400}?Valores al (\d\d)/(\d\d)/(\d{4})", h, re.S)
         items = json.loads(unescape(m.group(1))) if m else []
         nueva = f"{fe.group(3)}-{fe.group(2)}-{fe.group(1)}" if fe else None
         ant = doc["fondos"].get(str(fid)) or {}
