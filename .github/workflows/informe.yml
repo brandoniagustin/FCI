@@ -1,0 +1,44 @@
+name: Informe semanal FCI
+
+on:
+  schedule:
+    # sábados 11:40 de Argentina (14:40 UTC), después de la corrida de FCI del sábado
+    - cron: "40 14 * * 6"
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: "Publicar el último informe (si no, queda como borrador)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fci
+  cancel-in-progress: false
+
+env:
+  # cuando quieras que salga solo, sin revisar: cambiá "0" por "1"
+  PUBLICAR_AUTO: "0"
+
+jobs:
+  informe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install reportlab pillow
+      - name: Armar el informe
+        run: python -u scripts/informe.py ${{ inputs.publicar && '--publicar' || '' }}
+      - name: Guardar cambios
+        run: |
+          git config user.name "fci-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/informe informe
+          if git diff --cached --quiet; then echo "Sin cambios"; exit 0; fi
+          git commit -m "Informe FCI $(TZ=America/Argentina/Buenos_Aires date '+%d/%m %H:%M')"
+          git push || { git pull --rebase && git push; }
