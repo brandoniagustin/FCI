@@ -208,6 +208,15 @@
   .chip.on{background:var(--acc);border-color:var(--acc);color:#0b1220;font-weight:700}
   .sep{width:1px;height:20px;background:var(--line);margin:0 4px}
   select,input.buscar{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:6px 10px;font-size:13px}
+  /* selector de varios benchmarks */
+  .msel{position:relative} .msel>summary{list-style:none;cursor:pointer;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:6px 28px 6px 10px;font-size:13px;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis;position:relative}
+  .msel>summary::-webkit-details-marker{display:none} .msel>summary::after{content:"▾";position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--mut)}
+  .msel[open]>summary,.msel.activo>summary{border-color:var(--acc)}
+  .msel-pan{position:absolute;z-index:30;top:calc(100% + 4px);left:0;min-width:240px;max-height:340px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+  .msel-pan label{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;font-size:13px;cursor:pointer} .msel-pan label:hover{background:var(--panel2)}
+  .msel-pan label small{margin-left:auto;color:var(--mut)} .msel-pan input{accent-color:var(--acc)}
+  .msel-pan .msel-pie{display:flex;justify-content:space-between;gap:6px;border-top:1px solid var(--line);margin-top:4px;padding:6px 4px 2px}
+  .msel-pan .msel-pie button{background:none;border:0;color:var(--acc);font-size:12.5px;cursor:pointer;padding:2px 4px}
   input.buscar{min-width:220px}
   .vista{display:inline-flex;gap:0} .vista .chip{border-radius:0} .vista .chip:first-child{border-radius:999px 0 0 999px} .vista .chip:last-child{border-radius:0 999px 999px 0;margin-left:-1px}
   tr.det td{background:var(--deep);font-size:12.5px} tr.grupo{cursor:pointer} .flecha{display:inline-block;width:12px;color:var(--mut);transition:transform .15s} tr.abierta .flecha{transform:rotate(90deg)}
@@ -407,7 +416,8 @@
       <span class="sep"></span>
       <span id="rk-per"><button class="chip" data-p="var_d">Día</button><button class="chip on" data-p="var_m">Mes</button><button class="chip" data-p="var_a">Año</button><button class="chip" data-p="var_12">12 meses</button></span>
       <span class="sep"></span>
-      <select id="rk-bench" title="Benchmark declarado en la CAFCI"></select>
+      <select id="rk-bench" hidden></select>
+      <details class="msel" id="rk-bench-ms" title="Benchmark declarado en la CAFCI: podés elegir varios"><summary>Todos los benchmarks</summary><div class="msel-pan"></div></details>
       <select id="rk-min"><option value="0">Sin patrimonio mínimo</option><option value="1e9" selected>Patrimonio ≥ $ 1.000 M</option><option value="1e10">≥ $ 10.000 M</option><option value="1e11">≥ $ 100.000 M</option></select>
       <span class="vista" id="rk-v"><button class="chip on" data-v="fondo">Por fondo</button><button class="chip" data-v="clase">Por clase</button></span>
       <span class="vista" id="rk-cant"><button class="chip on" data-c="todos">Todos</button><button class="chip" data-c="extremos">10 mejores y 10 peores</button></span>
@@ -1214,13 +1224,34 @@ function desplegar(e, sel){ const g=e.target.closest(".grupo"); if(!g||!g.datase
 
 // ---------------- rankings
 let rkPer="var_m";
+// ---- benchmarks: se pueden elegir varios a la vez
+const RK_BENCH = new Set();
+function pintarBenchMS(){
+  const box=$("#rk-bench-ms"); if(!box) return;
+  const tipo=$("#rk-tipo").value, mon=$("#rk-mon").value, cnt={};
+  filasInd().forEach(f=>{ if(f.tipo===tipo && f.moneda===mon){ const n=benchNombre(f); cnt[n]=(cnt[n]||0)+1; } });
+  const todos=[...$("#rk-bench").options].map(o=>o.value).filter(Boolean);
+  const L=todos.filter(n=>cnt[n]||RK_BENCH.has(n));
+  box.querySelector(".msel-pan").innerHTML = (L.length ? L.map(n=>`<label><input type="checkbox" value="${esc(n)}" ${RK_BENCH.has(n)?"checked":""}> ${esc(n)} <small>${cnt[n]||0}</small></label>`).join("") : `<div class="mut chico" style="padding:8px">No hay benchmarks para este tipo y moneda.</div>`)
+    + `<div class="msel-pie"><button type="button" data-a="todos">Todos los benchmarks</button><button type="button" data-a="cerrar">Listo</button></div>`;
+  const sel=[...RK_BENCH];
+  box.querySelector("summary").textContent = !sel.length ? "Todos los benchmarks" : sel.length<=2 ? sel.join(" + ") : `${sel.length} benchmarks`;
+  box.querySelector("summary").title = sel.length ? sel.join(", ") : "";
+  box.classList.toggle("activo", sel.length>0);
+}
+document.addEventListener("change", e=>{ const c=e.target.closest("#rk-bench-ms input[type=checkbox]"); if(!c) return;
+  c.checked ? RK_BENCH.add(c.value) : RK_BENCH.delete(c.value); pintarBenchMS(); ranking(); });
+document.addEventListener("click", e=>{ const box=$("#rk-bench-ms"); if(!box) return;
+  const b=e.target.closest("#rk-bench-ms .msel-pie button");
+  if(b){ if(b.dataset.a==="todos"){ RK_BENCH.clear(); pintarBenchMS(); ranking(); } else box.open=false; return; }
+  if(box.open && !box.contains(e.target)) box.open=false; });
 const PER = {var_d:"del día", var_m:"del mes", var_a:"del año", var_12:"a 12 meses"};
 let rkCant="todos";
 function ranking(){
   const F=filasInd(), META=metaVista();
   const tipo=$("#rk-tipo").value, mon=$("#rk-mon").value, min=+$("#rk-min").value, porFondo=vista("rk-v")==="fondo";
-  const bsel=$("#rk-bench").value;
-  let L = F.filter(f=>f.tipo===tipo && f.moneda===mon && (!bsel || benchNombre(f)===bsel));
+  const bs=RK_BENCH;   // benchmarks elegidos (vacío = todos)
+  let L = F.filter(f=>f.tipo===tipo && f.moneda===mon && (!bs.size || bs.has(benchNombre(f))));
   L = (porFondo ? consolidar(L) : L).filter(f=>f.pn_pesos>=min && f[rkPer]!=null && f.fecha===META.fecha);
   L.sort((a,b)=>b[rkPer]-a[rkPer]);
   if(!L.length){ $("#rk").innerHTML=`<div class="vacio">No hay fondos con ese filtro. Probá bajar el patrimonio mínimo o cambiar la moneda.</div>`; return; }
@@ -1242,7 +1273,8 @@ function ranking(){
     `</tbody></table></div>`;
 }
 $("#rk-per").onclick = e => { const b=e.target.closest(".chip"); if(!b) return; document.querySelectorAll("#rk-per .chip").forEach(c=>c.classList.toggle("on",c===b)); rkPer=b.dataset.p; ranking(); };
-["#rk-tipo","#rk-mon","#rk-min","#rk-bench"].forEach(s=>$(s).onchange=ranking);
+["#rk-min"].forEach(s=>$(s).onchange=ranking);
+["#rk-tipo","#rk-mon"].forEach(s=>$(s).onchange=()=>{ pintarBenchMS(); ranking(); });
 $("#rk").onclick = e => desplegar(e, "#rk");
 $("#rk-cant").onclick = e => { const b=e.target.closest(".chip"); if(!b) return; rkCant=b.dataset.c; document.querySelectorAll("#rk-cant .chip").forEach(c=>c.classList.toggle("on",c===b)); ranking(); };
 
@@ -1603,7 +1635,7 @@ async function todo(){
     $("#bq-tipo").innerHTML = `<option value="">Todos los tipos</option>`+tipos.map(t=>`<option>${t}</option>`).join("");
     $("#bq-ger").innerHTML = `<option value="">Todas las sociedades gerentes</option>`+[...new Set(F.map(f=>f.gerente))].sort().map(g=>`<option>${esc(g)}</option>`).join("");
   }
-  opcionesBench($("#rk-bench")); opcionesBench($("#bq-bench"));
+  opcionesBench($("#rk-bench")); opcionesBench($("#bq-bench")); pintarBenchMS();
   fechas();
   ["#ge-tipo","#de-tipo"].forEach(id=>$(id).innerHTML = `<option value="">Todos los tipos</option>`+[...new Set(F.map(f=>f.tipo))].sort().map(t=>`<option>${t}</option>`).join(""));
   industria(); evolucion(); flujos(); gestoras(); moneyMarket(); nuevos(); ranking(); carteras(); buscador(); comparador();
