@@ -145,10 +145,13 @@ def guardar_foto(meta, activos):
             tablas[tabla].append(valor)
         return d[valor]
 
+    # desde el 25/12/2026 también se guardan los rendimientos del mes, del año y de 12 meses que publica la CAFCI,
+    # así los rankings históricos tienen el de 12 meses aunque el registro de cuotapartes no llegue tan atrás
     claves = ["id", "fondo", "clase", "tipo", "moneda", "gerente", "depositaria", "fecha", "vcp", "var_d",
-              "pn", "pn_pesos", "pn_ant_pesos", "flujo"]
+              "pn", "pn_pesos", "pn_ant_pesos", "flujo", "var_m", "var_a", "var_12"]
     filas = [[f["id"], i("fondos", f["fondo"]), f["clase"], i("tipos", f["tipo"]), f["moneda"], i("gerentes", f["gerente"]),
-              i("depositarias", f["depositaria"]), f["fecha"], f["vcp"], f["var_d"], f["pn"], f["pn_pesos"], f["pn_ant_pesos"], f["flujo"]]
+              i("depositarias", f["depositaria"]), f["fecha"], f["vcp"], f["var_d"], f["pn"], f["pn_pesos"], f["pn_ant_pesos"], f["flujo"],
+              f.get("var_m"), f.get("var_a"), f.get("var_12")]
              for f in activos]
     doc = {**meta, "nota": "fondos, tipos, gerentes y depositarias son índices a las tablas", "claves": claves, **tablas, "filas": filas}
     carpeta = os.path.join(DATA, "historico", fecha[:4])
