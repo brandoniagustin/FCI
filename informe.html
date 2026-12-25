@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script>(function(){var t="noche";try{t=localStorage.getItem("tema")||"noche"}catch(e){}var r=document.documentElement;r.setAttribute("data-tema",t);r.setAttribute("data-theme",t==="dia"?"light":"dark")})()</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Informe semanal de FCI · Mercado Contado</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="description" content="Qué compraron y vendieron los fondos comunes de inversión en la semana: rotación de carteras, flujos y patrimonio, con datos de la CAFCI.">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="es_AR">
+<meta property="og:site_name" content="Mercado Argy · @brandoniagustin">
+<meta property="og:title" content="Informe semanal de FCI · Mercado Contado">
+<meta property="og:description" content="Qué compraron y vendieron los fondos comunes de inversión en la semana, con datos de la CAFCI.">
+<meta property="og:image" content="https://mercadocontado.com.ar/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@1,600&family=Inter:wght@300;900&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0d1117;--panel:#151b23;--panel2:#1b222c;--line:#2a333f;--txt:#e6edf3;--mut:#8b97a6;--up:#2fbf71;--down:#f0616d;--acc:#d6a84b;--row:#212935;--hi:#fff;--tint-up:#14301f;--tint-down:#3a1a1e}
+  :root[data-tema=dia]{--bg:#f4f6f9;--panel:#fff;--panel2:#eef1f5;--line:#d9dee5;--txt:#1b2129;--mut:#5d6878;--up:#15803d;--down:#c62f3a;--acc:#b7861b;--row:#e6e9ee;--hi:#0f1720;--tint-up:#dcf3e4;--tint-down:#fbe1e3;color-scheme:light}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+  a{color:inherit}
+  header{position:relative;padding:14px 28px 12px;border-bottom:1px solid var(--line);text-align:center;background:radial-gradient(ellipse at 50% 0%,rgba(116,172,223,.14),transparent 65%)}
+  h1{margin:0;display:flex;flex-direction:column;align-items:center;font-weight:400}
+  h1 .t-k{font-family:"Crimson Text",Georgia,serif;font-style:italic;font-weight:600;font-size:18px;color:#74acdf}
+  h1 .t-m{font-family:Inter,system-ui,sans-serif;font-weight:900;font-size:34px;line-height:1.05;color:var(--hi)}
+  h1 .t-s{font-family:Inter,system-ui,sans-serif;font-weight:300;font-size:15px;letter-spacing:.5em;margin:4px 0 0 .5em;color:#74acdf}
+  .bandera{display:flex;width:120px;height:4px;margin:8px auto 0;border-radius:3px;overflow:hidden} .bandera b{flex:1;background:#74acdf} .bandera b:nth-child(2){background:#fff}
+  .leyenda-autor{margin:6px 0 0;font-size:12px;font-style:italic;opacity:.72}
+  main{max-width:1060px;margin:0 auto;padding:18px 20px 40px}
+  .borrador{background:#3a2a07;border:1px solid #d6a84b;color:#f3d48a;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:14px}
+  :root[data-tema=dia] .borrador{background:#fdf3dc;color:#7a5410}
+  .barra{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:16px}
+  .barra select{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px}
+  .btn{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:8px 12px;font-size:13.5px;font-weight:600;text-decoration:none;cursor:pointer}
+  .btn:hover{border-color:var(--acc)} .btn.prim{background:var(--acc);border-color:var(--acc);color:#1a1405}
+  .barra .der{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+  .sem{color:var(--mut);font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin:4px 0 6px}
+  h2.tit{font-family:Inter,system-ui,sans-serif;font-weight:900;font-size:32px;line-height:1.15;margin:0 0 16px;color:var(--hi)}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+  .kpis>div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+  .kpis span{display:block;font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+  .kpis b{display:block;font-size:22px;margin:4px 0 2px} .kpis small{color:var(--mut);font-size:12.5px} .kpis small span{display:inline;font-size:inherit;text-transform:none;letter-spacing:0}
+  .ct{display:none}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px;min-width:0}
+  .card h3{margin:0 0 12px;font-size:13px;letter-spacing:.8px;text-transform:uppercase;color:var(--acc);font-weight:700;display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+  .card h3 small{margin-left:auto;color:var(--mut);text-transform:none;letter-spacing:0;font-weight:400;font-size:12px}
+  .res li{margin:0 0 8px;line-height:1.5;font-size:15px} .res{margin:0;padding-left:20px}
+  .up{color:var(--up)} .down{color:var(--down)} .mut{color:var(--mut)}
+  .div{display:grid;grid-template-columns:200px 1fr 70px 110px;gap:6px 10px;align-items:center;font-size:13.5px}
+  .div .cab{font-size:11px;color:var(--mut);text-transform:uppercase}
+  .div .pista{position:relative;height:16px} .div .pista::before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;border-left:1px solid var(--line)}
+  .div .pista i{position:absolute;top:2px;height:12px;border-radius:3px} .div .pista em{position:absolute;top:0;font-size:11.5px;font-style:normal;font-weight:700;white-space:nowrap}
+  .div .r{text-align:right}
+  .liq{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .liq div{background:var(--panel2);border-radius:10px;padding:10px 12px} .liq b{display:block;font-size:20px}
+  .dos{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{font-size:11px;color:var(--mut);text-transform:uppercase;font-weight:600;text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+  td{padding:6px;border-bottom:1px solid var(--row);vertical-align:top} td.r,th.r{text-align:right}
+  td small{display:block;color:var(--mut);font-size:11.5px}
+  .pt{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:1px}
+  .chips span{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;margin:2px 4px 2px 0}
+  .chips .s{background:var(--tint-up);color:var(--up)} .chips .b{background:var(--tint-down);color:var(--down)}
+  .tipo{display:grid;grid-template-columns:200px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--row)} .tipo:last-child{border-bottom:0}
+  .tipo b{display:block} .tipo small{color:var(--mut);font-size:12px}
+  .nota{font-size:12.5px;color:var(--mut);line-height:1.55}
+  .vacio{color:var(--mut);padding:30px 0;text-align:center}
+  .placa{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap} .placa img{width:260px;border-radius:12px;border:1px solid var(--line)}
+  @media (max-width:760px){
+    header{padding:12px 14px} h1 .t-m{font-size:26px} main{padding:14px 12px 30px}
+    h2.tit{font-size:24px} .kpis{grid-template-columns:1fr} .dos{grid-template-columns:1fr} .liq{grid-template-columns:1fr}
+    .div{grid-template-columns:96px 1fr 44px;font-size:12.5px} .div .c4{display:none} .lg{display:none} .ct{display:inline}
+    .tipo{grid-template-columns:1fr} .barra .der{margin-left:0;width:100%} .barra .der .btn{flex:1;justify-content:center}
+    .placa img{width:100%}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="t-k">Mercado Argy</span><span class="t-m">INFORME SEMANAL</span><span class="t-s">DE FCI</span></h1>
+  <i class="bandera"><b></b><b></b><b></b></i>
+  <p class="leyenda-autor">La información es de carácter informativo y no constituye una recomendación de inversión. · Autor: @brandoniagustin · fuente: CAFCI</p>
+</header>
+<main>
+  <div class="borrador" id="borrador" hidden>📝 <b>Borrador</b>: este informe todavía no está publicado. Revisalo y, si está bien, publicalo desde GitHub (Actions → Informe semanal FCI → Run workflow → publicar).</div>
+  <div class="barra">
+    <select id="sel" aria-label="Elegir semana"></select>
+    <div class="der">
+      <a class="btn prim" id="b-pdf" download>📄 Descargar PDF</a>
+      <a class="btn" id="b-img" download>🖼️ Imagen para redes</a>
+      <button class="btn" id="b-comp">🔗 Compartir</button>
+    </div>
+  </div>
+  <div id="cont"><div class="vacio">Cargando el informe…</div></div>
+</main>
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const BASE = "/FCI/";
+const CATC={"Plazo fijo":"#5b9cf0","Cuentas a la vista":"#3cc4c9","Cauciones":"#4fb38a","Cheques y pagarés":"#8fb339","Fideicomisos financieros":"#a0785a","Otros FCI":"#6b7a8c","CEDEARs":"#ee7fac","Obligaciones negociables":"#e08a3c","Bonos del Tesoro de EE.UU.":"#9887ef","Deuda del exterior":"#6a4ce2","Provinciales y municipales":"#c97fb3","BOPREAL":"#f2a600","Duales":"#d6a84b","Tasa fija (Lecap/Boncap)":"#257de0","CER":"#2fbf71","Dólar linked":"#f47230","TAMAR":"#b07cf0","Soberanos en dólares":"#00b894","Futuros y opciones":"#ec4647","Otros títulos públicos":"#878787","Acciones y otros":"#e24d8b","Resto y otros":"#3a4656"};
+const LIQ=["Plazo fijo","Cuentas a la vista","Cauciones"];
+const CORTOS={"Tasa fija (Lecap/Boncap)":"Lecap/Boncap","Obligaciones negociables":"ONs","Soberanos en dólares":"Soberanos USD","Provinciales y municipales":"Provinciales","Bonos del Tesoro de EE.UU.":"Treasuries","Fideicomisos financieros":"Fideicomisos","Cheques y pagarés":"Cheques/pagarés","Futuros y opciones":"Futuros/opciones"};
+const corto = k => CORTOS[k]||k;
+const MES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const fl = s => `${+s.slice(8,10)} de ${MES[+s.slice(5,7)-1]}`, fd = s => s ? `${s.slice(8,10)}/${s.slice(5,7)}` : "—";
+const esc = s => String(s??"").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const nf = (v,d=1) => v.toLocaleString("es-AR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const pp = v => `${v>0?"+":v<0?"−":""}${nf(Math.abs(v), Math.abs(v)<0.1?2:1)} pp`;
+function plata(v, signo){ const s = signo && v>0 ? "+" : v<0 ? "−" : "", a=Math.abs(v);
+  return s + (a>=1e12 ? `$ ${nf(a/1e12,2)} billones` : a>=1e9 ? `$ ${nf(a/1e9,0)} mil M` : `$ ${nf(a/1e6,0)} M`); }
+const pt = k => `<i class="pt" style="background:${CATC[k]||"#878787"}"></i>`;
+const pathOf = f => `${BASE}informe.html?s=${f}`;
+
+let IDX = null, D = null;
+async function iniciar(){
+  try{ IDX = await fetch(BASE+"data/informe/indice.json?x="+Date.now(), {cache:"no-store"}).then(r=>r.json()); }catch(e){ IDX = {informes:[]}; }
+  const pedida = new URLSearchParams(location.search).get("s");
+  const pub = IDX.informes.filter(x=>x.estado==="publicado");
+  const lista = pedida && !pub.find(x=>x.fecha===pedida) ? IDX.informes.filter(x=>x.fecha===pedida).concat(pub) : pub;
+  if(!lista.length){ $("#cont").innerHTML = `<div class="vacio">Todavía no hay informes publicados.</div>`; $(".barra").hidden = true; return; }
+  $("#sel").innerHTML = lista.map(x=>`<option value="${x.fecha}">Semana al ${fl(x.fecha)}${x.estado!=="publicado"?" (borrador)":""}</option>`).join("");
+  $("#sel").onchange = () => { history.replaceState(null,"","?s="+$("#sel").value); cargar($("#sel").value); };
+  cargar(pedida && lista.find(x=>x.fecha===pedida) ? pedida : lista[0].fecha);
+}
+async function cargar(f){
+  $("#sel").value = f;
+  try{ D = await fetch(`${BASE}data/informe/${f}.json?x=${Date.now()}`, {cache:"no-store"}).then(r=>r.json()); }
+  catch(e){ $("#cont").innerHTML = `<div class="vacio">No se pudo cargar el informe.</div>`; return; }
+  const est = (IDX.informes.find(x=>x.fecha===f)||{}).estado;
+  $("#borrador").hidden = est === "publicado";
+  $("#b-pdf").href = `${BASE}informe/${f}.pdf`; $("#b-pdf").setAttribute("download", `Informe FCI ${f}.pdf`);
+  $("#b-img").href = `${BASE}informe/${f}.jpg`; $("#b-img").setAttribute("download", `Informe FCI ${f}.jpg`);
+  document.title = `Informe semanal de FCI · ${fd(D.fecha)} · Mercado Contado`;
+  pintar();
+}
+function pintar(){
+  const F = D.flujos || {};
+  const C = D.categorias.filter(x=>!LIQ.includes(x.k) && Math.abs(x.pp)>=0.01).sort((a,b)=>b.pp-a.pp);
+  const mx = Math.max(...C.map(x=>Math.abs(x.pp)), 0.1);
+  const barras = C.map(x => { const w = Math.abs(x.pp)/mx*46;
+    return `<div>${pt(x.k)}<span class="lg">${esc(x.k)}</span><span class="ct">${esc(corto(x.k))}</span></div><div class="pista"><i style="background:${CATC[x.k]||"#878787"};${x.pp>=0?`left:50%`:`right:50%`};width:${w}%"></i>
+      <em class="${x.pp>=0?"up":"down"}" style="${x.pp>=0?`left:calc(50% + ${w}% + 4px)`:`right:calc(50% + ${w}% + 4px)`}">${pp(x.pp)}</em></div>
+      <div class="r mut">${nf(x.b,1)}%</div><div class="r c4 ${x.d>=0?"up":"down"}">${plata(x.d,true)}</div>`; }).join("");
+  const LQ = D.categorias.filter(x=>LIQ.includes(x.k)).sort((a,b)=>b.b-a.b);
+  const fila = (a, s) => `<tr><td>${pt(a.k)}<b>${esc(a.t||a.n)}</b><small>${esc(corto(a.k))}${a.vencio?` · venció el ${fd(a.vencio)}`:""}</small></td>
+    <td class="r ${s>0?"up":"down"}"><b>${plata(a.d,true)}</b></td><td class="r">${s>0?a.suben:a.bajan}<small>${(s>0?a.entran:a.salen)?`${s>0?a.entran:a.salen} ${s>0?"lo suman":"lo sacan"}`:""}</small></td></tr>`;
+  const tabla = (L, s) => `<table><thead><tr><th>Activo</th><th class="r">Monto</th><th class="r">Fondos</th></tr></thead><tbody>${L.slice(0,10).map(a=>fila(a,s)).join("")}</tbody></table>`;
+  $("#cont").innerHTML = `
+    <div class="sem">Flujos: semana del ${fl(F.desde)} al ${fl(F.hasta)} · Rotación: carteras al ${fd(D.cartera_al)} vs. ${fd(D.cartera_vs)}</div>
+    <h2 class="tit">${esc(D.titular)}</h2>
+    <div class="kpis">
+      <div><span>Patrimonio de la industria</span><b>${plata(F.pn_fin||D.total)}</b><small>${F.var!=null?`<span class="${F.var>=0?"up":"down"}">${F.var>=0?"+":"−"}${nf(Math.abs(F.var),2)}%</span> en la semana`:""}</small></div>
+      <div><span>Suscripciones netas</span><b class="${(F.neto||0)>=0?"up":"down"}">${plata(F.neto||0,true)}</b><small>${F.dias||0} días hábiles con datos</small></div>
+      <div><span>Fondos comparados</span><b>${D.fondos}</b><small>${nf(D.cobertura,1)}% del patrimonio · carteras al ${fd(D.cartera_al)}</small></div>
+    </div>
+    <div class="card"><h3>Lo más importante</h3><ul class="res">${D.resumen.map(r=>`<li>${esc(r)}</li>`).join("")}</ul></div>
+    <div class="card"><h3>Rotación por tipo de activo <small>carteras al ${fd(D.cartera_vs)} → ${fd(D.cartera_al)} · cambio de peso en la cartera consolidada, sin liquidez</small></h3>
+      <div class="div"><div class="cab">Tipo de activo</div><div class="cab" style="text-align:center">cambio de peso</div><div class="cab r">peso hoy</div><div class="cab r c4">en pesos</div>${barras}</div></div>
+    <div class="card"><h3>Liquidez <small>plazos fijos, cuentas a la vista y cauciones</small></h3>
+      <div class="liq">${LQ.map(x=>`<div><span class="mut">${esc(x.k)}</span><b>${nf(x.b,1)}%</b><span class="${x.pp>=0?"up":"down"}">${pp(x.pp)} · ${plata(x.d,true)}</span></div>`).join("")}</div></div>
+    <div class="dos">
+      <div class="card"><h3>Activos más comprados <small>${fd(D.cartera_vs)} → ${fd(D.cartera_al)}</small></h3>${tabla(D.compras,1)}</div>
+      <div class="card"><h3>Activos más vendidos <small>${fd(D.cartera_vs)} → ${fd(D.cartera_al)}</small></h3>${tabla(D.ventas,-1)}</div>
+    </div>
+    <div class="card"><h3>Qué hizo cada tipo de fondo <small>principales cambios de peso dentro de cada tipo</small></h3>
+      ${D.por_tipo.map(t=>`<div class="tipo"><div><b>${esc(t.tipo)}</b><small>${plata(t.pn)} · ${t.n} fondos con cartera nueva</small></div>
+        <div class="chips">${t.sube.map(x=>`<span class="s">${esc(corto(x.k))} ${pp(x.pp)}</span>`).join("")}${t.baja.map(x=>`<span class="b">${esc(corto(x.k))} ${pp(x.pp)}</span>`).join("")}${!t.sube.length&&!t.baja.length?`<span class="mut">sin cambios relevantes</span>`:""}</div></div>`).join("")}</div>
+    <div class="card"><h3>Fondos grandes que más movieron su cartera <small>rotación = la mitad de la suma de los cambios de peso</small></h3>
+      <table><thead><tr><th>Fondo</th><th class="r">Rotación</th><th>Principales cambios</th></tr></thead><tbody>
+      ${D.rotadores.map(f=>`<tr><td><b>${esc(f.fondo)}</b><small>${esc(f.gerente)} · ${esc(f.tipo)} · ${plata(f.pn)}</small></td><td class="r"><b>${nf(f.rot,1)}%</b></td>
+        <td class="chips">${f.sube.map(([k,v])=>`<span class="s">${esc(corto(k))} ${pp(v)}</span>`).join("")}${f.baja.map(([k,v])=>`<span class="b">${esc(corto(k))} ${pp(v)}</span>`).join("")}</td></tr>`).join("")}</tbody></table></div>
+    <div class="card"><h3>Imagen para redes</h3><div class="placa"><img src="${BASE}informe/${D.fecha}.jpg?x=${encodeURIComponent(D.generado)}" alt="Placa del informe semanal de FCI" loading="lazy">
+      <p class="nota">Lista para Instagram, X o LinkedIn (1080 × 1350). Descargala con el botón de arriba.</p></div></div>
+    <div class="card"><h3>Cómo se calcula</h3><p class="nota"><b>Rotación:</b> la CAFCI publica la composición de cartera de cada fondo con unas semanas de atraso. Se toman los fondos con la última cartera publicada (al ${fd(D.cartera_al)}) y se la compara con la anterior del mismo fondo (en general, al ${fd(D.cartera_vs)}). El cambio de peso de cada activo se pasa a pesos con el patrimonio actual del fondo: así se mide lo que los fondos compraron y vendieron, sin mezclarlo con suscripciones, rescates ni variaciones de precio. Entran ${D.fondos} fondos que suman el ${nf(D.cobertura,1)}% del patrimonio de la industria. Las carteras de la CAFCI detallan los activos principales de cada fondo; el resto figura agrupado y no se cuenta. Las letras que vencieron entre una cartera y otra salen sin que el fondo las venda.<br><b>Flujos y patrimonio:</b> semana del ${fl(F.desde)} al ${fl(F.hasta)}, con la planilla diaria de la CAFCI. Más datos en la solapa <a href="${BASE}#carteras">Carteras</a> de la página de FCI.</p></div>`;
+}
+$("#b-comp").onclick = async () => {
+  const url = "https://mercadocontado.com.ar" + pathOf(D.fecha), texto = `Informe semanal de FCI: ${D.titular}`;
+  if(navigator.share){ try{ await navigator.share({title:"Informe semanal de FCI", text:texto, url}); return; }catch(e){ if(e.name==="AbortError") return; } }
+  const m = document.createElement("div");
+  m.className = "card"; m.style.cssText = "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99;width:min(420px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.5)";
+  m.innerHTML = `<h3>Compartir el informe <small><button class="btn" id="m-x">✕</button></small></h3><div style="display:grid;gap:8px">
+    <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(texto+" "+url)}">💬 WhatsApp</a>
+    <a class="btn" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text=${encodeURIComponent(texto)}&url=${encodeURIComponent(url)}">𝕏 X (Twitter)</a>
+    <a class="btn" target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}">in LinkedIn</a>
+    <button class="btn" id="m-cp">📋 Copiar link</button></div>`;
+  document.body.appendChild(m);
+  $("#m-x").onclick = () => m.remove();
+  $("#m-cp").onclick = async () => { try{ await navigator.clipboard.writeText(url); $("#m-cp").textContent = "✓ Link copiado"; }catch(e){ $("#m-cp").textContent = url; } };
+};
+iniciar();
+})();
+</script>
+<script src="/nav.js"></script>
+</body>
+</html>

@@ -538,7 +538,7 @@ function carteraHTML(x){
   const mx=Math.max(...c.items.map(i=>i[1]));
   const porCat={}; c.items.forEach(([n,p,k])=>porCat[k]=(porCat[k]||0)+p);
   const apil=Object.entries(porCat).sort((a,b)=>b[1]-a[1]);
-  return `<div style="padding:8px 4px 6px 18px;max-width:860px"><div class="mut chico" style="margin-bottom:6px">Cartera al ${fd(c.fecha)}${c.fecha&&dias(META.fecha,c.fecha)>20?' <span class="down">(desactualizada)</span>':""} · por tipo de activo:</div>
+  return `<div style="padding:8px 4px 6px 18px;max-width:860px"><div class="mut chico" style="margin-bottom:6px">Cartera al ${fd(c.fecha)}${c.fecha&&dias(META.fecha,c.fecha)>50?' <span class="down">(desactualizada)</span>':""} <span title="La CAFCI publica las carteras con unas semanas de atraso">ⓘ</span> · por tipo de activo:</div>
     <div class="apil" style="margin-bottom:4px">${apil.map(([k,p])=>`<i style="width:${p}%;background:${CATC[k]||"#878787"}" title="${k}: ${nf(p,1)}%"></i>`).join("")}</div>
     <div style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:8px">${apil.map(([k,p])=>`${catTag(k)}<span class="chico" style="margin-left:-8px">&nbsp;${nf(p,1)}%</span>`).join("")}</div></div>
     <div class="cart">${c.items.map(([n,p,k,t])=>`<div>${esc(n)}${tkTag(t)}</div><div>${catTag(k)}</div><div class="cb"><i style="width:${(p/mx*100).toFixed(1)}%;background:${CATC[k]||"#878787"}"></i></div><div style="text-align:right">${nf(p,1)}%</div>`).join("")}</div>`
@@ -756,7 +756,7 @@ function carteraConsolidada(){
   if(!T){ box.innerHTML = IND && !IND.cart ? `<div class="vacio">No hay carteras guardadas para ${fd(IND.fecha)}. La composición se empezó a guardar mes a mes en ${CART_DESDE?fd(CART_DESDE+"-01").replace(/^1 /,""):"diciembre de 2026"}; para fechas anteriores sólo está el patrimonio.</div>` : `<div class="vacio">Sin carteras cargadas para este filtro.</div>`; $("#cc-kpis").innerHTML="";  return; }
   const LIQ=["Plazo fijo","Cuentas a la vista","Cauciones"], liq=C.filter(([k])=>LIQ.includes(k)).reduce((a,b)=>a+b[1],0);
   const sinLiq=A.filter(a=>!LIQ.includes(a.k)&&a.k!=="Resto y otros"), t10=sinLiq.slice(0,10).reduce((a,b)=>a+b.v,0);
-  $("#cc-pie").textContent = `carteras de fondos que suman el ${nf(tot.cub/tot.pn*100,0)}% del patrimonio`;
+  $("#cc-pie").textContent = `carteras de fondos que suman el ${nf(tot.cub/tot.pn*100,0)}% del patrimonio${CC.semana?` · última cartera publicada por la CAFCI: ${fd(CC.semana)}`:""}`;
   const kp=(n,v,sub)=>`<div><span>${n}</span><b>${v}</b><small>${sub}</small></div>`;
   $("#cc-kpis").innerHTML = kp("Patrimonio del “fondo”", bill(T), `${nf(A.length)} activos distintos`)
     + kp("Liquidez", nf(liq/T*100,1)+"%", "plazos fijos, cuentas y cauciones")
