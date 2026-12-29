@@ -9,12 +9,12 @@
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="description" content="Qué compraron y vendieron los fondos comunes de inversión en la semana: rotación de carteras, flujos y patrimonio, con datos de la CAFCI.">
+<meta name="description" content="Qué compraron y vendieron los fondos comunes de inversión en la semana: rotación de carteras, flujos y patrimonio, con datos de la CNV y la CAFCI.">
 <meta property="og:type" content="article">
 <meta property="og:locale" content="es_AR">
 <meta property="og:site_name" content="Mercado Argy · @brandoniagustin">
 <meta property="og:title" content="Informe semanal de FCI · Mercado Contado">
-<meta property="og:description" content="Qué compraron y vendieron los fondos comunes de inversión en la semana, con datos de la CAFCI.">
+<meta property="og:description" content="Qué compraron y vendieron los fondos comunes de inversión en la semana, con datos de la CNV y la CAFCI.">
 <meta property="og:image" content="https://mercadocontado.com.ar/og-image.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -79,13 +79,15 @@
     .tipo{grid-template-columns:1fr} .barra .der{margin-left:0;width:100%} .barra .der .btn{flex:1;justify-content:center}
     .placa img{width:100%}
   }
+  .tit2{margin:0 0 12px;font-size:17px;font-weight:800;color:var(--txt)}
+  .tend{overflow-x:auto} .tend svg{width:100%;height:auto;display:block;min-width:620px}
 </style>
 </head>
 <body>
 <header>
   <h1><span class="t-k">Mercado Argy</span><span class="t-m">INFORME SEMANAL</span><span class="t-s">DE FCI</span></h1>
   <i class="bandera"><b></b><b></b><b></b></i>
-  <p class="leyenda-autor">La información es de carácter informativo y no constituye una recomendación de inversión. · Autor: @brandoniagustin · fuente: CAFCI</p>
+  <p class="leyenda-autor">La información es de carácter informativo y no constituye una recomendación de inversión. · Autor: @brandoniagustin · fuente: CNV y CAFCI</p>
 </header>
 <main>
   <div class="borrador" id="borrador" hidden>📝 <b>Borrador</b>: este informe todavía no está publicado. Revisalo y, si está bien, publicalo desde GitHub (Actions → Informe semanal FCI → Run workflow → publicar).</div>
@@ -139,6 +141,21 @@ async function cargar(f){
   document.title = `Informe semanal de FCI · ${fd(D.fecha)} · Mercado Contado`;
   pintar();
 }
+// peso de cada tipo de activo en las últimas carteras semanales (mismos fondos todas las semanas)
+function tendencia(){
+  const T = D.tendencia || []; if(T.length < 3) return "";
+  const ult = T[T.length-1].pesos, ks = Object.keys(ult).filter(k=>!LIQ.includes(k)).sort((a,b)=>ult[b]-ult[a]).slice(0,7);
+  const W=1000, H=300, ml=34, mr=150, mt=16, mb=34, vals=T.flatMap(t=>ks.map(k=>t.pesos[k]||0));
+  const y1=Math.ceil(Math.max(...vals)+0.5), X=i=>ml+i/(T.length-1)*(W-ml-mr), Y=v=>mt+(y1-v)/y1*(H-mt-mb);
+  let g=""; for(let v=0; v<=y1; v+= y1>8?2:1) g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--row)"/><text x="${ml-6}" y="${Y(v)+4}" font-size="11" fill="var(--mut)" text-anchor="end">${v}%</text>`;
+  T.forEach((t,i)=>g+=`<text x="${X(i)}" y="${H-12}" font-size="11.5" fill="var(--mut)" text-anchor="${i===0?"start":"middle"}">${fd(t.semana)}</text>`);
+  const usados=[];
+  ks.forEach(k=>{ const col=CATC[k]||"#878787"; g+=`<polyline points="${T.map((t,i)=>`${X(i).toFixed(1)},${Y(t.pesos[k]||0).toFixed(1)}`).join(" ")}" fill="none" stroke="${col}" stroke-width="2.2"/>`;
+    let yy=Y(ult[k]); while(usados.some(u=>Math.abs(u-yy)<14)) yy+=14; usados.push(yy);
+    g+=`<circle cx="${X(T.length-1)}" cy="${Y(ult[k])}" r="3.5" fill="${col}"/><text x="${W-mr+10}" y="${yy+4}" font-size="12" fill="var(--txt)">${esc(corto(k))} ${nf(ult[k],1)}%</text>`; });
+  return `<div class="card"><h3>Tendencia de las últimas semanas <small>peso en la cartera de la industria · ${T[0].fondos} fondos en pesos con cartera todas las semanas · carteras semanales de la CNV, sin liquidez</small></h3>
+    <div class="tend"><svg viewBox="0 0 ${W} ${H}">${g}</svg></div></div>`;
+}
 function pintar(){
   const F = D.flujos || {};
   const C = D.categorias.filter(x=>!LIQ.includes(x.k) && Math.abs(x.pp)>=0.01).sort((a,b)=>b.pp-a.pp);
@@ -152,7 +169,7 @@ function pintar(){
     <td class="r ${s>0?"up":"down"}"><b>${plata(a.d,true)}</b></td><td class="r">${s>0?a.suben:a.bajan}<small>${(s>0?a.entran:a.salen)?`${s>0?a.entran:a.salen} ${s>0?"lo suman":"lo sacan"}`:""}</small></td></tr>`;
   const tabla = (L, s) => `<table><thead><tr><th>Activo</th><th class="r">Monto</th><th class="r">Fondos</th></tr></thead><tbody>${L.slice(0,10).map(a=>fila(a,s)).join("")}</tbody></table>`;
   $("#cont").innerHTML = `
-    <div class="sem">Flujos: semana del ${fl(F.desde)} al ${fl(F.hasta)} · Rotación: carteras al ${fd(D.cartera_al)} vs. ${fd(D.cartera_vs)}</div>
+    <div class="sem">Flujos: semana del ${fl(F.desde)} al ${fl(F.hasta)} · Carteras: al ${fd(D.cartera_al)} vs. ${fd(D.cartera_vs)}${D.atraso!=null?` (las últimas publicadas en la CNV, ${D.atraso} días de atraso)`:""}</div>
     <h2 class="tit">${esc(D.titular)}</h2>
     <div class="kpis">
       <div><span>Patrimonio de la industria</span><b>${plata(F.pn_fin||D.total)}</b><small>${F.var!=null?`<span class="${F.var>=0?"up":"down"}">${F.var>=0?"+":"−"}${nf(Math.abs(F.var),2)}%</span> en la semana`:""}</small></div>
@@ -160,8 +177,10 @@ function pintar(){
       <div><span>Fondos comparados</span><b>${D.fondos}</b><small>${nf(D.cobertura,1)}% del patrimonio · carteras al ${fd(D.cartera_al)}</small></div>
     </div>
     <div class="card"><h3>Lo más importante</h3><ul class="res">${D.resumen.map(r=>`<li>${esc(r)}</li>`).join("")}</ul></div>
-    <div class="card"><h3>Rotación por tipo de activo <small>carteras al ${fd(D.cartera_vs)} → ${fd(D.cartera_al)} · cambio de peso en la cartera consolidada, sin liquidez</small></h3>
+    <div class="card"><h3>Rotación de carteras <small>carteras al ${fd(D.cartera_vs)} → ${fd(D.cartera_al)} · cambio de peso en la cartera consolidada, sin liquidez</small></h3>
+      ${D.titular_carteras?`<p class="tit2">${esc(D.titular_carteras)}</p>`:""}
       <div class="div"><div class="cab">Tipo de activo</div><div class="cab" style="text-align:center">cambio de peso</div><div class="cab r">peso hoy</div><div class="cab r c4">en pesos</div>${barras}</div></div>
+    ${tendencia()}
     <div class="card"><h3>Liquidez <small>plazos fijos, cuentas a la vista y cauciones</small></h3>
       <div class="liq">${LQ.map(x=>`<div><span class="mut">${esc(x.k)}</span><b>${nf(x.b,1)}%</b><span class="${x.pp>=0?"up":"down"}">${pp(x.pp)} · ${plata(x.d,true)}</span></div>`).join("")}</div></div>
     <div class="dos">
@@ -177,7 +196,7 @@ function pintar(){
         <td class="chips">${f.sube.map(([k,v])=>`<span class="s">${esc(corto(k))} ${pp(v)}</span>`).join("")}${f.baja.map(([k,v])=>`<span class="b">${esc(corto(k))} ${pp(v)}</span>`).join("")}</td></tr>`).join("")}</tbody></table></div>
     <div class="card"><h3>Imagen para redes</h3><div class="placa"><img src="${BASE}informe/${D.fecha}.jpg?x=${encodeURIComponent(D.generado)}" alt="Placa del informe semanal de FCI" loading="lazy">
       <p class="nota">Lista para Instagram, X o LinkedIn (1080 × 1350). Descargala con el botón de arriba.</p></div></div>
-    <div class="card"><h3>Cómo se calcula</h3><p class="nota"><b>Rotación:</b> la CAFCI publica la composición de cartera de cada fondo con unas semanas de atraso. Se toman los fondos con la última cartera publicada (al ${fd(D.cartera_al)}) y se la compara con la anterior del mismo fondo (en general, al ${fd(D.cartera_vs)}). El cambio de peso de cada activo se pasa a pesos con el patrimonio actual del fondo: así se mide lo que los fondos compraron y vendieron, sin mezclarlo con suscripciones, rescates ni variaciones de precio. Entran ${D.fondos} fondos que suman el ${nf(D.cobertura,1)}% del patrimonio de la industria. Las carteras de la CAFCI detallan los activos principales de cada fondo; el resto figura agrupado y no se cuenta. Las letras que vencieron entre una cartera y otra salen sin que el fondo las venda.<br><b>Flujos y patrimonio:</b> semana del ${fl(F.desde)} al ${fl(F.hasta)}, con la planilla diaria de la CAFCI. Más datos en la solapa <a href="${BASE}#carteras">Carteras</a> de la página de FCI.</p></div>`;
+    <div class="card"><h3>Cómo se calcula</h3><p class="nota"><b>Rotación:</b> la CNV publica la composición de cartera semanal de cada fondo con dos o tres semanas de atraso (para los fondos que todavía no la tienen en la CNV, se usa la de la CAFCI). Se toman los fondos con la última cartera publicada (al ${fd(D.cartera_al)}) y se la compara con la anterior del mismo fondo (en general, al ${fd(D.cartera_vs)}). El cambio de peso de cada activo se pasa a pesos con el patrimonio actual del fondo: así se mide lo que los fondos compraron y vendieron, sin mezclarlo con suscripciones, rescates ni variaciones de precio. Entran ${D.fondos} fondos que suman el ${nf(D.cobertura,1)}% del patrimonio de la industria. Lo que una cartera informa agrupado como "resto" no se cuenta.<br><b>Tendencia:</b> peso de cada tipo de activo en las carteras semanales de la CNV, con los mismos fondos todas las semanas para que los cambios no vengan de cambiar la muestra. Las letras que vencieron entre una cartera y otra salen sin que el fondo las venda.<br><b>Flujos y patrimonio:</b> semana del ${fl(F.desde)} al ${fl(F.hasta)}, con la planilla diaria de la CAFCI. Más datos en la solapa <a href="${BASE}#carteras">Carteras</a> de la página de FCI.</p></div>`;
 }
 $("#b-comp").onclick = async () => {
   const url = "https://mercadocontado.com.ar" + pathOf(D.fecha), texto = `Informe semanal de FCI: ${D.titular}`;
