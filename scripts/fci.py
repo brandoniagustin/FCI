@@ -959,6 +959,21 @@ def guardar_semana(doc):
         json.dump(foto, fh, ensure_ascii=False, separators=(",", ":"))
 
 
+TOPE_CARTERA = 150   # % del patrimonio: arriba de esto la fuente cargó mal la cartera (montos en lugar de %)
+
+
+def marcar_suma(v):
+    """Los % son sobre el patrimonio neto: con deudas de corto plazo (cauciones tomadoras, rescates a pagar) suman algo más
+    de 100%. Se guarda la suma cuando pasa de 100% y se marca como inconsistente la cartera que supera el tope."""
+    s = sum((x[1] or 0) for x in v.get("items") or [])
+    v.pop("suma", None)
+    v.pop("inconsistente", None)
+    if s > 100.5:
+        v["suma"] = round(s, 1)
+    if s > TOPE_CARTERA:
+        v["inconsistente"] = True
+
+
 def aplicar_cnv(doc, objetivo, hoy):
     """Pasa a data/carteras.json las carteras de la CNV (data/carteras_cnv.json) que son más nuevas que las de la CAFCI.
     Devuelve los fondos que quedaron con cartera de la CNV (a esos no hace falta leerles la ficha de la CAFCI)."""
@@ -1097,6 +1112,9 @@ def actualizar_carteras():
         v["items"] = norm(v["items"])
         if v.get("prev"):
             v["prev"]["items"] = norm(v["prev"]["items"])
+        marcar_suma(v)
+        if v.get("prev"):
+            marcar_suma(v["prev"])
     # se descartan fondos que ya no tienen clases con patrimonio
     doc["fondos"] = {k2: v for k2, v in doc["fondos"].items() if int(k2) in set(objetivo)}
     doc["actualizado"] = ahora().isoformat(timespec="seconds")
