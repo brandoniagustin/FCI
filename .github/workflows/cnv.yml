@@ -1,0 +1,43 @@
+name: Carteras CNV
+
+# Carteras semanales de los FCI desde la CNV (dos semanas más nuevas que las de la CAFCI) y su historia hacia atrás.
+# La página de la CNV es lenta: cada corrida trabaja con un presupuesto de tiempo y sigue donde quedó la anterior.
+on:
+  schedule:
+    # GitHub usa hora UTC. Argentina = UTC-3.
+    - cron: "17 4 * * *"       # 01:17
+    - cron: "47 16 * * 1-5"    # 13:47
+  workflow_dispatch:
+    inputs:
+      presupuesto:
+        description: "Minutos de trabajo (máx. 330)"
+        default: "300"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cnv
+  cancel-in-progress: false
+
+jobs:
+  carteras:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Carteras de la CNV
+        run: python -u scripts/cnv_carteras.py --presupuesto ${{ inputs.presupuesto || '300' }}
+      - name: Guardar cambios
+        run: |
+          git config user.name "fci-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/carteras_cnv.json data/cnv_mapa.json data/historico/carteras/cnv
+          if git diff --cached --quiet; then echo "Sin cambios"; exit 0; fi
+          git commit -m "Carteras CNV $(TZ=America/Argentina/Buenos_Aires date '+%d/%m %H:%M')"
+          for i in 1 2 3; do git push && exit 0; git pull --rebase && continue; sleep 10; done
+          exit 1
