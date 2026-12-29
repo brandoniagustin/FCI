@@ -31,7 +31,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install reportlab pillow
+      - run: pip install reportlab pillow requests
       - name: Armar el informe
         run: python -u scripts/informe.py ${{ inputs.publicar && '--publicar' || '' }}
       - name: Guardar cambios
