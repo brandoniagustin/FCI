@@ -135,7 +135,8 @@ def tendencia(semanas=8):
     try:
         import fci
         cat = fci.categoria
-    except Exception:
+    except Exception as e:
+        print(f"Tendencia: no se pudo cargar la clasificación de activos ({e})")
         return []
     out, docs = [], []
     for ruta in sorted(glob.glob(os.path.join(DATA, "historico", "carteras", "cnv", "*.json.gz")))[-semanas:]:
