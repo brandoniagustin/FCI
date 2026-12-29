@@ -542,13 +542,17 @@ const CATC={"Plazo fijo":"#5b9cf0","Cuentas a la vista":"#3cc4c9","Cauciones":"#
 const tkTag = t => t ? `<span class="tk">${t}</span>` : "";
 const catTag = c => `<span class="cat"><i style="background:${CATC[c]||"#878787"}"></i>${c}</span>`;
 const fondoId = x => { const id = x.clases ? x.clases[0].id : x.id; return CART.clase_a_fondo[String(id)]; };
+const TOPE_CART = 150;
+const carteraRara = x => { const fid=fondoId(x); const c=fid!=null?CART.fondos[String(fid)]:null; return c&&c.inconsistente?c:null; };
 const carteraDe = x => { const fid=fondoId(x); const c=fid!=null?CART.fondos[String(fid)]:null; return c&&c.items&&c.items.length?c:null; };
 function carteraHTML(x){
-  const c=carteraDe(x); if(!c) return "";
+  const c=carteraDe(x);
+  if(!c){ const r=carteraRara(x); return r ? `<div style="padding:8px 4px 6px 18px;max-width:860px" class="mut chico">Cartera al ${fd(r.fecha)}: la fuente la informa con datos inconsistentes (los activos suman ${nf(r.suma,0)}% del patrimonio), así que no se muestra ni entra en los cálculos de la industria.</div>` : ""; }
   const mx=Math.max(...c.items.map(i=>i[1]));
   const porCat={}; c.items.forEach(([n,p,k])=>porCat[k]=(porCat[k]||0)+p);
   const apil=Object.entries(porCat).sort((a,b)=>b[1]-a[1]);
   return `<div style="padding:8px 4px 6px 18px;max-width:860px"><div class="mut chico" style="margin-bottom:6px">Cartera al ${fd(c.fecha)}${c.fecha&&dias(META.fecha,c.fecha)>50?' <span class="down">(desactualizada)</span>':""} <span title="Las carteras se publican en la CNV (y después en la CAFCI) con unas semanas de atraso">ⓘ</span> · por tipo de activo:</div>
+    ${c.suma>100.5?`<div class="mut chico" style="margin:-2px 0 6px">Los activos suman ${nf(c.suma,1)}% del patrimonio porque el fondo tiene deudas de corto plazo (por ejemplo cauciones tomadoras, rescates a pagar u operaciones a liquidar).</div>`:""}
     <div class="apil" style="margin-bottom:4px">${apil.map(([k,p])=>`<i style="width:${p}%;background:${CATC[k]||"#878787"}" title="${k}: ${nf(p,1)}%"></i>`).join("")}</div>
     <div style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:8px">${apil.map(([k,p])=>`${catTag(k)}<span class="chico" style="margin-left:-8px">&nbsp;${nf(p,1)}%</span>`).join("")}</div></div>
     <div class="cart">${c.items.map(([n,p,k,t])=>`<div>${esc(n)}${tkTag(t)}</div><div>${catTag(k)}</div><div class="cb"><i style="width:${(p/mx*100).toFixed(1)}%;background:${CATC[k]||"#878787"}"></i></div><div style="text-align:right">${nf(p,1)}%</div>`).join("")}</div>`
@@ -672,7 +676,7 @@ function rotacion(){
       <div class="mut chico" style="margin-top:6px">Tenencia estimada = patrimonio de hoy de cada fondo × % del activo en su cartera. Tocá un activo para ver qué fondos lo tienen.</div>`;
   }
 }
-const filaCartera = (x,id,cols) => carteraDe(x) ? `<tr class="det" data-d="${id}" hidden><td colspan="${cols}" style="white-space:normal;text-align:left">${carteraHTML(x)}</td></tr>` : "";
+const filaCartera = (x,id,cols) => (carteraDe(x)||carteraRara(x)) ? `<tr class="det" data-d="${id}" hidden><td colspan="${cols}" style="white-space:normal;text-align:left">${carteraHTML(x)}</td></tr>` : "";
 // ---- benchmarks
 let BENCH={referencias:[],bench_fondo:{},bench_ref:{}};
 const REFD = () => Object.fromEntries((BENCH.referencias||[]).map(r=>[r.id,r]));
@@ -1265,7 +1269,7 @@ function ranking(){
   const ext = rkCant==="extremos" && L.length>20;
   const top = ext ? L.slice(0,10) : L, cola = ext ? L.slice(-10) : [];
   const C=[["var_d","Día"],["var_m","Mes"],["var_a","Año"],["var_12","12 meses"]];
-  const fila=(x,det,id,n,sep)=>{ const multi=!det&&((x.clases&&x.clases.length>1)||!!carteraDe(x));
+  const fila=(x,det,id,n,sep)=>{ const multi=!det&&((x.clases&&x.clases.length>1)||!!carteraDe(x)||!!carteraRara(x));
     return `<tr class="${det?"det":multi?"grupo":""} ${sep?"sepa":""}" ${multi?`data-g="${id}"`:""} ${det?`data-d="${id}" hidden`:""}>
       <td class="mut">${det?"":n}</td>
       <td class="iz">${det?`<span style="padding-left:18px">Clase ${esc(x.clase||"única")}</span>`:`${multi?'<span class="flecha">▸</span> ':""}${nomCl(x)}<span class="sub2">${esc(x.gerente)}</span>`}</td>
@@ -1305,7 +1309,7 @@ function buscador(){
   $("#bq-pag").textContent = `${bqPag+1} de ${pags}`; $("#bq-ant").disabled=bqPag===0; $("#bq-sig").disabled=bqPag>=pags-1;
   $("#bq-t").innerHTML = `<thead><tr>${COLS.map(([c,n,cl])=>`<th class="ord ${cl||""} ${c===k?"on":""}" data-k="${c}">${n}${c===k?(d<0?" ↓":" ↑"):""}</th>`).join("")}</tr></thead><tbody>` +
     L.slice(bqPag*POR,(bqPag+1)*POR).map((f,i)=>{
-      const abre=(f.clases&&f.clases.length>1)||!!carteraDe(f);
+      const abre=(f.clases&&f.clases.length>1)||!!carteraDe(f)||!!carteraRara(f);
       const fila=(x,det)=>`<tr class="${det?"det":abre?"grupo":""}" ${!det&&abre?`data-g="${i}"`:""} ${det?`data-d="${i}" hidden`:""}>
         <td class="iz">${det?`<span style="padding-left:18px">Clase ${esc(x.clase||"única")}</span>${cmpBtn(x)}`:`${abre?'<span class="flecha">▸</span> ':""}${nomCl(x)}${cmpBtn(x)}<span class="sub2">${esc(x.gerente)}</span>`}</td>
         <td class="iz chico">${det?"":x.tipo}</td><td class="iz">${det?"":monTag(x.moneda)}</td><td>${pct(x.var_d)}</td><td>${pct(x.var_m)}</td><td>${pct(x.var_a)}</td><td>${pct(x.var_12)}</td>
@@ -1621,6 +1625,14 @@ async function todo(){
   if(Ca){ CART=Ca;
     // carteras de la CNV: son las mismas que publica la CAFCI, pero dos semanas antes; la semana de referencia es la más nueva
     if(CART.semana_cnv && CART.semana_cnv > (CART.semana||"")) CART.semana = CART.semana_cnv;
+    // los % se informan sobre el patrimonio neto: con deudas de corto plazo (cauciones tomadoras, rescates a pagar) suman algo más de 100%;
+    // arriba del tope son datos mal cargados en la fuente (montos en lugar de %): esa cartera no entra en ningún cálculo
+    for(const v of Object.values(CART.fondos||{})){
+      const s=it=>(it||[]).reduce((a,x)=>a+(x[1]||0),0);
+      if(v.prev && s(v.prev.items)>TOPE_CART) delete v.prev;
+      const su=s(v.items); v.suma=su;
+      if(su>TOPE_CART){ v.inconsistente=true; v.items_fuente=v.items; v.items=[]; delete v.prev; }
+    }
     // las cauciones colocadoras se informan como "Merval" o "BYMA" según la gestora: es el mismo mercado, se unifican
     const BANCOS=[["Ciudad",/C(iu)?dad|BCBA/i],["Córdoba",/C[oó]rdoba|Prov\.? ?Co|Bancor/i],["Provincia",/Prov|Bapro/i],["Nación",/Naci[oó]n/i],["Santander",/Santander|Sant\b/i],
       ["Galicia",/Galicia/i],["Patagonia",/Patag/i],["Supervielle",/Supervi/i],["BBVA",/BBVA|Franc[eé]s/i],["Comafi",/Comaf/i],["Industrial",/Indus/i],["ICBC",/ICBC/i],
