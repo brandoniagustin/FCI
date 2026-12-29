@@ -75,12 +75,33 @@ def pdf(D, ruta):
 
     def titulo_sec(y, s, sub=None):
         txt(M, y, s.upper(), "Fira-Bold", 9.5, ACC)
+        baja = 0
         if sub:
-            txt(W - M, y, sub, "Fira-Regular", 7.5, MUT, "r")
+            libre = W - 2 * M - pdfmetrics.stringWidth(s.upper(), "Fira-Bold", 9.5) - 14
+            if pdfmetrics.stringWidth(sub, "Fira-Regular", 7.5) <= libre:
+                txt(W - M, y, sub, "Fira-Regular", 7.5, MUT, "r")
+            else:   # no entra al lado del título: va en su propio renglón, debajo
+                baja = 11
+                txt(M, y - baja, sub, "Fira-Regular", 7.5, MUT)
         c.setStrokeColor(LINE)
         c.setLineWidth(0.6)
-        c.line(M, y - 5, W - M, y - 5)
-        return y - 18
+        c.line(M, y - 5 - baja, W - M, y - 5 - baja)
+        return y - 18 - baja
+
+    borrador = D.get("estado") != "publicado"
+
+    def marca_borrador():
+        # marca de agua cruzada mientras el informe no está publicado (para compartirlo para revisión)
+        if not borrador:
+            return
+        c.saveState()
+        c.setFillColor(HexColor("#c62f3a"))
+        c.setFillAlpha(0.13)
+        c.translate(W / 2, H / 2)
+        c.rotate(52)
+        c.setFont("Fira-Black", 110)
+        c.drawCentredString(0, -38, "BORRADOR")
+        c.restoreState()
 
     def cabecera(pag):
         c.setFillColor(HexColor("#0d1117"))
@@ -109,7 +130,7 @@ def pdf(D, ruta):
     # KPIs
     kp = [("Patrimonio de la industria", plata(F.get("pn_fin") or D["total"]), (f"{'+' if (F.get('var') or 0) >= 0 else '−'}{abs(F.get('var') or 0):.2f}% en la semana".replace(".", ",")) if F.get("var") is not None else ""),
           ("Suscripciones netas", plata(F["neto"], True), f"{F['dias']} días hábiles con datos"),
-          ("Fondos comparados", f"{D['fondos']}", f"{str(D['cobertura']).replace('.', ',')}% del patrimonio · {carteras_txt(D).lower()}")]
+          ("Fondos comparados", f"{D['fondos']}", f"{str(D['cobertura']).replace('.', ',')}% del patrimonio · {fd(D['cartera_al'])} vs. {fd(D['cartera_vs'])}")]
     bw = (W - 2 * M - 20) / 3
     for i, (a, b, s) in enumerate(kp):
         x = M + i * (bw + 10)
@@ -163,6 +184,7 @@ def pdf(D, ruta):
             cx += (W - 2 * M) / 3
         y -= 30
     # ------------------------------------------------ página 2
+    marca_borrador()
     c.showPage()
     cabecera(2)
     y = H - 124
@@ -228,7 +250,9 @@ def pdf(D, ruta):
             "patrimonio de la industria. Las carteras detallan los activos principales de cada fondo; el resto figura agrupado y no se cuenta. Las letras "
             f"que vencieron entre una cartera y otra salen sin que el fondo las venda. Flujos y patrimonio: semana {periodo(D)}, con la planilla diaria de la CAFCI.")
     y = parrafo(M, y, nota, t=7.6, col=MUT)
-    txt(M, max(y - 6, 50), f"Informe completo e interactivo: {URL.replace('https://', '')}?s={D['fecha']}", "Fira-SemiBold", 8, CEL)
+    if not borrador:   # el link directo al informe, solo cuando ya está publicado
+        txt(M, max(y - 6, 50), f"Informe completo e interactivo: {URL.replace('https://', '')}?s={D['fecha']}", "Fira-SemiBold", 8, CEL)
+    marca_borrador()
     c.save()
 
 
@@ -324,5 +348,13 @@ def placa(D, ruta):
         centro(y, s, f("FiraSans-SemiBold.ttf", 28), UP if F["neto"] >= 0 else DN)
     centro(H - 92, "Informe completo en mercadocontado.com.ar/FCI", f("FiraSans-Bold.ttf", 30), CEL)
     centro(H - 50, "Datos de la CNV y la CAFCI · No es recomendación de inversión · @brandoniagustin", f("FiraSans-Regular.ttf", 22), MUT)
+    if D.get("estado") != "publicado":   # marca de agua cruzada mientras es borrador
+        capa = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        dc = ImageDraw.Draw(capa)
+        fb = f("FiraSans-Black.ttf", 210)
+        tw = dc.textlength("BORRADOR", font=fb)
+        dc.text(((W - tw) / 2, (H - 210) / 2 - 20), "BORRADOR", font=fb, fill=(239, 83, 80, 60))
+        capa = capa.rotate(52, resample=Image.BICUBIC, center=(W / 2, H / 2))
+        im = Image.alpha_composite(im.convert("RGBA"), capa).convert("RGB")
     os.makedirs(os.path.dirname(ruta), exist_ok=True)
     im.save(ruta, "JPEG", quality=90)
