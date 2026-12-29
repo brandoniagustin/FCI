@@ -122,6 +122,13 @@ def peso_act(items):
     return m
 
 
+TOPE_CARTERA = 150   # % del patrimonio: arriba de esto la fuente cargó mal la cartera (montos en lugar de %)
+
+
+def rara(items):
+    return sum((x[1] or 0) for x in items or []) > TOPE_CARTERA
+
+
 def tendencia(semanas=8):
     """Peso de cada tipo de activo en la cartera de la industria, semana a semana (fotos semanales de la CNV, fondos en pesos)."""
     import glob
@@ -137,12 +144,13 @@ def tendencia(semanas=8):
             docs.append((ruta, doc))
     # los mismos fondos en todas las semanas: si cambia la muestra, los pesos se mueven sin que nadie compre ni venda
     comunes = set.intersection(*(set(doc["fondos"]) for _, doc in docs)) if docs else set()
+    comunes -= {fid for _, doc in docs for fid, e in doc["fondos"].items() if rara(e.get("items"))}   # con datos mal cargados alguna semana
     for ruta, doc in docs:
         tot, m, n = 0, {}, 0
         for fid, e in doc["fondos"].items():
             if fid not in comunes:
                 continue
-            if "Peso" not in (e.get("moneda") or "") or not e.get("pn") or not e.get("items"):
+            if "Peso" not in (e.get("moneda") or "") or not e.get("pn") or not e.get("items") or rara(e["items"]):
                 continue
             n += 1
             tot += e["pn"]
@@ -174,10 +182,10 @@ def calcular():
     cub, n, previas = 0, 0, {}
     for fid, e in PF.items():
         c = cart["fondos"].get(fid)
-        if not c or not c.get("items") or e["pn"] <= 0 or c.get("fecha") != semana:
+        if not c or not c.get("items") or e["pn"] <= 0 or c.get("fecha") != semana or rara(c["items"]):
             continue
         antes = c.get("prev")
-        if not antes or not antes.get("items") or not antes.get("fecha") or antes["fecha"] >= c["fecha"] \
+        if not antes or not antes.get("items") or rara(antes["items"]) or not antes.get("fecha") or antes["fecha"] >= c["fecha"] \
                 or (d(c["fecha"]) - d(antes["fecha"])).days > 35:   # sin cartera anterior cercana para comparar
             continue
         previas[antes["fecha"]] = previas.get(antes["fecha"], 0) + e["pn"]
