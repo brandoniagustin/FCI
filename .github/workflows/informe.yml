@@ -38,7 +38,8 @@ jobs:
         run: |
           git config user.name "fci-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data/informe informe
+          # si esta semana no hubo informe (sin carteras nuevas), las carpetas no existen y no hay nada que guardar
+          for p in data/informe informe; do [ -e "$p" ] && git add "$p"; done
           if git diff --cached --quiet; then echo "Sin cambios"; exit 0; fi
           git commit -m "Informe FCI $(TZ=America/Argentina/Buenos_Aires date '+%d/%m %H:%M')"
           git push || { git pull --rebase && git push; }
