@@ -92,7 +92,7 @@ def pdf(D, ruta):
         c.setFillColor(HexColor("#74acdf")); c.rect(M + 56, H - 70, 26, 3, stroke=0, fill=1)
         txt(W - M, H - 38, "INFORME SEMANAL DE FCI", "Fira-Bold", 12, HexColor("#d6a84b"), "r")
         txt(W - M, H - 55, f"Semana {periodo(D)}", "Fira-Medium", 10, white, "r")
-        txt(W - M, H - 70, f"Rotación: {carteras_txt(D).lower()} · datos de la CAFCI", "Fira-Regular", 8, HexColor("#8b97a6"), "r")
+        txt(W - M, H - 70, f"Rotación: {carteras_txt(D).lower()} · datos de la CNV y la CAFCI", "Fira-Regular", 8, HexColor("#8b97a6"), "r")
         # pie
         c.setStrokeColor(LINE); c.line(M, 40, W - M, 40)
         txt(M, 27, "Información de carácter informativo; no constituye una recomendación de inversión. Autor: @brandoniagustin", "Fira-Regular", 7, MUT)
@@ -125,7 +125,10 @@ def pdf(D, ruta):
         y = parrafo(M + 12, y, r, ancho=W - 2 * M - 12) - 4
     y -= 6
     # gráfico: cambio de peso por tipo de activo (sin liquidez)
-    y = titulo_sec(y, "Rotación de la industria por tipo de activo", f"{carteras_txt(D).lower()} · cambio de peso en la cartera consolidada, en pp")
+    y = titulo_sec(y, "Rotación de carteras por tipo de activo", f"{carteras_txt(D).lower()} (últimas publicadas en la CNV) · cambio de peso en la cartera consolidada, en pp")
+    if D.get("titular_carteras"):
+        txt(M, y, D["titular_carteras"], "Fira-Bold", 11)
+        y -= 18
     C = sorted([x for x in D["categorias"] if x["k"] not in LIQUIDEZ and abs(x["pp"]) >= 0.01], key=lambda x: -x["pp"])
     if len(C) > 14:
         C = C[:7] + C[-7:]
@@ -184,7 +187,7 @@ def pdf(D, ruta):
             y -= 22
         return y
 
-    txt(M, y + 14, f"{carteras_txt(D)} (las últimas que publicó la CAFCI)", "Fira-Medium", 8, MUT)
+    txt(M, y + 14, f"{carteras_txt(D)} (las últimas publicadas en la CNV)", "Fira-Medium", 8, MUT)
     y1 = tabla_act(M, y, "Activos más comprados", D["compras"], 1)
     y2 = tabla_act(W / 2 + 7, y, "Activos más vendidos", D["ventas"], -1)
     y = min(y1, y2) - 8
@@ -218,7 +221,7 @@ def pdf(D, ruta):
         y -= 23
     y -= 4
     y = titulo_sec(y, "Cómo se calcula")
-    nota = (f"Rotación: la CAFCI publica la composición de cartera de cada fondo con unas semanas de atraso. Se toman los fondos con la última "
+    nota = (f"Rotación: la composición de cartera de cada fondo se publica en la CNV (y después en la CAFCI) con unas semanas de atraso. Se toman los fondos con la última "
             f"cartera publicada (al {fd(D['cartera_al'])}) y se la compara con la anterior del mismo fondo (en general, al {fd(D['cartera_vs'])}). "
             "El cambio de peso de cada activo se pasa a pesos con el patrimonio actual del fondo, así se mide lo que compraron y vendieron sin mezclarlo "
             f"con suscripciones, rescates ni variaciones de precio. Entran {D['fondos']} fondos que suman el {str(D['cobertura']).replace('.', ',')}% del "
@@ -272,7 +275,7 @@ def placa(D, ruta):
     centro(262, f"{carteras_txt(D)} · flujos del {fd(D['flujos']['desde'])} al {fd(D['flujos']['hasta'])}", f("FiraSans-Medium.ttf", 27), MUT)
     y = 322
     ft = f("FiraSans-Black.ttf", 54)
-    for linea in envolver(D["titular"], ft, W - 140)[:3]:
+    for linea in envolver(D["titular"].replace("$ ", "$"), ft, W - 140)[:3]:
         centro(y, linea, ft, WHITE)
         y += 64
     y += 18
@@ -281,7 +284,7 @@ def placa(D, ruta):
     C = (C[:4] + C[-3:]) if len(C) > 7 else C
     caja = [70, y, W - 70, y + 70 + len(C) * 58]
     d.rounded_rectangle(caja, 28, fill=CARD, outline=LINE, width=2)
-    d.text((100, y + 24), f"Cambio de peso en la cartera de la industria ({fd(D['cartera_vs'])} → {fd(D['cartera_al'])})", font=f("FiraSans-SemiBold.ttf", 25), fill=MUT)
+    d.text((100, y + 24), f"Rotación de carteras: cambio de peso ({fd(D['cartera_vs'])} → {fd(D['cartera_al'])})", font=f("FiraSans-SemiBold.ttf", 25), fill=MUT)
     mx = max([abs(x["pp"]) for x in C] + [0.1])
     xc, semi = 640, 230
     yy = y + 78
@@ -320,6 +323,6 @@ def placa(D, ruta):
         s = (f"Suscripciones netas de la semana: {plata(F['neto'], True)}" if F["neto"] >= 0 else f"Rescates netos de la semana: {plata(-F['neto'])}")
         centro(y, s, f("FiraSans-SemiBold.ttf", 28), UP if F["neto"] >= 0 else DN)
     centro(H - 92, "Informe completo en mercadocontado.com.ar/FCI", f("FiraSans-Bold.ttf", 30), CEL)
-    centro(H - 50, "Datos de la CAFCI · No es recomendación de inversión · @brandoniagustin", f("FiraSans-Regular.ttf", 22), MUT)
+    centro(H - 50, "Datos de la CNV y la CAFCI · No es recomendación de inversión · @brandoniagustin", f("FiraSans-Regular.ttf", 22), MUT)
     os.makedirs(os.path.dirname(ruta), exist_ok=True)
     im.save(ruta, "JPEG", quality=90)

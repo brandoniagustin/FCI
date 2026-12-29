@@ -605,7 +605,7 @@ POR_VUELTA, VIGENCIA_DIAS, PRESUPUESTO, PAUSA = 150, 6, 9 * 60, 3.5   # la CAFCI
 REGLAS = [  # (categoría, patrón) en orden: gana la primera que coincide
     ("Resto y otros", r"^(Resto de Activos|Otros Activos)"),
     ("Plazo fijo", r"^(Pzo Fi|Plazo fijo)"),
-    ("Cuentas a la vista", r"^(Cta Cte|Caja de Ahorro|Cuenta)"),
+    ("Cuentas a la vista", r"^(Cta Cte|Caja de Ahorro|Cuenta|Disponibilidades)"),
     ("Cauciones", r"^Cauci[oó]n"),
     ("Cheques y pagarés", r"^(Cheque|Pagar[eé]|FCE|Factura)"),
     ("Fideicomisos financieros", r"^FF |Fideicomiso"),
@@ -959,6 +959,30 @@ def guardar_semana(doc):
         json.dump(foto, fh, ensure_ascii=False, separators=(",", ":"))
 
 
+def aplicar_cnv(doc, objetivo, hoy):
+    """Pasa a data/carteras.json las carteras de la CNV (data/carteras_cnv.json) que son más nuevas que las de la CAFCI.
+    Devuelve los fondos que quedaron con cartera de la CNV (a esos no hace falta leerles la ficha de la CAFCI)."""
+    cnv = leer("carteras_cnv.json", {})
+    mapa = (leer("cnv_mapa.json", {}) or {}).get("fondos") or {}
+    usados = set()
+    for fid, v in (cnv.get("fondos") or {}).items():
+        if not v.get("fecha") or not v.get("items") or int(fid) not in objetivo or (mapa.get(fid) or {}).get("valido") is False:
+            continue
+        cur = doc["fondos"].get(fid) or {}
+        if not cur.get("fecha") or v["fecha"] >= cur["fecha"]:
+            nuevo = {"visto": cur.get("visto") or hoy.isoformat(), "fecha": v["fecha"], "items": v["items"], "fuente": "CNV"}
+            prev = v.get("prev") or ({"fecha": cur["fecha"], "items": cur["items"]} if cur.get("items") and cur.get("fecha") else None)
+            if prev and prev["fecha"] < v["fecha"]:
+                nuevo["prev"] = prev
+            doc["fondos"][fid] = nuevo
+            usados.add(fid)
+    if cnv.get("semana"):
+        doc["semana_cnv"] = cnv["semana"]
+    if usados:
+        print(f"Carteras CNV: {len(usados)} fondos con la cartera de la CNV (hasta el {cnv.get('semana')})")
+    return usados
+
+
 def actualizar_carteras():
     import time
     t0 = time.time()
@@ -1017,6 +1041,11 @@ def actualizar_carteras():
         items = json.loads(unescape(m.group(1))) if m else []
         nueva = f"{fe.group(3)}-{fe.group(2)}-{fe.group(1)}" if fe else None
         ant = doc["fondos"].get(str(fid)) or {}
+        if ant.get("fecha") and nueva and nueva < ant["fecha"]:   # ya tiene una más nueva (de la CNV): no se pisa
+            ant["visto"] = hoy.isoformat()
+            hechos += 1
+            time.sleep(PAUSA)
+            return
         prev = ant.get("prev")
         if ant.get("fecha") and nueva and ant["fecha"] < nueva and ant.get("items"):
             prev = {"fecha": ant["fecha"], "items": ant["items"]}   # cartera nueva: la anterior queda para comparar
@@ -1030,19 +1059,28 @@ def actualizar_carteras():
         hechos += 1
         time.sleep(PAUSA)
 
+    # carteras de la CNV (scripts/cnv_carteras.py): son las mismas que publica la CAFCI, pero con dos semanas menos de atraso
+    try:
+        con_cnv = aplicar_cnv(doc, set(objetivo), hoy)
+    except Exception as e:
+        print(f"Carteras CNV: {e}")
+        con_cnv = set()
+    pend = [fid for fid in pend if str(fid) not in con_cnv]
+    objetivo_cafci = [fid for fid in objetivo if str(fid) not in con_cnv]
+
     # la CAFCI publica las carteras una vez por semana: una vez por día se miran los 5 fondos más grandes
     # y, si aparece una semana nueva, se vuelven a leer todos los que quedaron con la anterior
     fecha_de = lambda fid: doc["fondos"].get(str(fid), {}).get("fecha") or ""
-    sondas = sorted(objetivo, key=lambda fid: -pn_fondo.get(fid, 0))[:5]
+    sondas = sorted(objetivo_cafci, key=lambda fid: -pn_fondo.get(fid, 0))[:5]
     for fid in sondas:
         if viejos(fid) < hoy.isoformat() and not cortado:
             leer_ficha(fid)
-    semana = max([doc.get("semana", "")] + [fecha_de(fid) for fid in sondas])
+    semana = max([doc.get("semana", "")] + [fecha_de(fid) for fid in sondas])   # semana de la CAFCI (la de la CNV va en semana_cnv)
     if semana != doc.get("semana"):
         print(f"Carteras: la CAFCI ya publicó las del {semana}")
     doc["semana"] = semana
     hace3 = (date.fromisoformat(semana) - timedelta(days=21)).isoformat() if semana else ""
-    atrasados = [fid for fid in objetivo if hace3 <= fecha_de(fid) < semana and viejos(fid) < hoy.isoformat()]   # los que no actualizan nunca, no
+    atrasados = [fid for fid in objetivo_cafci if hace3 <= fecha_de(fid) < semana and viejos(fid) < hoy.isoformat()]   # los que no actualizan nunca, no
     pend = list(dict.fromkeys(sorted(set(pend) - set(sondas), key=lambda fid: (viejos(fid), -pn_fondo.get(fid, 0)))
                               + sorted(atrasados, key=lambda fid: -pn_fondo.get(fid, 0))))
     for fid in pend[:POR_VUELTA]:

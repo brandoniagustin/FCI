@@ -7,6 +7,9 @@ Lee lo que ya guarda scripts/fci.py y escribe:
   informe/AAAA-MM-DD.jpg         la placa para redes (1080x1350)
   data/informe/indice.json       la lista de informes, cada uno "borrador" o "publicado"
 
+Arriba van los flujos de la semana (lo más nuevo); después la rotación de carteras, con su fecha a la vista, y la tendencia
+de las últimas semanas con las fotos semanales de la CNV (data/historico/carteras/cnv/).
+
 Dos partes con fechas distintas:
   - Rotación de carteras: la CAFCI publica la composición de cartera con varias semanas de atraso (p. ej. el 24/12 muestra
     la del 27/11). Para cada fondo con la última cartera publicada se la compara con la anterior del mismo fondo; el cambio
@@ -119,6 +122,39 @@ def peso_act(items):
     return m
 
 
+def tendencia(semanas=8):
+    """Peso de cada tipo de activo en la cartera de la industria, semana a semana (fotos semanales de la CNV, fondos en pesos)."""
+    import glob
+    try:
+        import fci
+        cat = fci.categoria
+    except Exception:
+        return []
+    out, docs = [], []
+    for ruta in sorted(glob.glob(os.path.join(DATA, "historico", "carteras", "cnv", "*.json.gz")))[-semanas:]:
+        doc = leer(ruta, {}) or {}
+        if len(doc.get("fondos") or {}) >= 50:
+            docs.append((ruta, doc))
+    # los mismos fondos en todas las semanas: si cambia la muestra, los pesos se mueven sin que nadie compre ni venda
+    comunes = set.intersection(*(set(doc["fondos"]) for _, doc in docs)) if docs else set()
+    for ruta, doc in docs:
+        tot, m, n = 0, {}, 0
+        for fid, e in doc["fondos"].items():
+            if fid not in comunes:
+                continue
+            if "Peso" not in (e.get("moneda") or "") or not e.get("pn") or not e.get("items"):
+                continue
+            n += 1
+            tot += e["pn"]
+            for nombre, p in e["items"]:
+                k = cat(nombre)
+                m[k] = m.get(k, 0) + e["pn"] * (p or 0) / 100
+        if tot and n >= 50:
+            out.append({"semana": doc.get("semana") or os.path.basename(ruta)[:10], "fondos": n, "pn": round(tot),
+                        "pesos": {k: round(v / tot * 100, 2) for k, v in sorted(m.items(), key=lambda kv: -kv[1]) if k != RESTO}})
+    return out
+
+
 # ---------------------------------------------------------------- cálculo
 def calcular():
     cart = leer(os.path.join(DATA, "carteras.json"), {})
@@ -129,7 +165,8 @@ def calcular():
     PF = patrimonio_por_fondo(fondos_doc, cart["clase_a_fondo"])
     if not cart.get("fecha_cartera"):
         raise SystemExit("Las carteras todavía tienen la fecha vieja (de la cuotaparte): esperar a que fci.py las vuelva a leer")
-    semana = cart.get("semana")   # fecha de la última cartera publicada por la CAFCI
+    # fecha de la última cartera publicada: la de la CNV (dos semanas más nueva) si ya está, si no la de la CAFCI
+    semana = max(cart.get("semana") or "", cart.get("semana_cnv") or "")
     if not semana:
         raise SystemExit("Todavía no hay fecha de cartera publicada")
 
@@ -236,7 +273,9 @@ def calcular():
            "generado": datetime.now(TZ).isoformat(timespec="minutes"), "fondos": n, "cubierto": round(cub),
            "total": round(total_ind), "cobertura": round(cub / total_ind * 100, 1) if total_ind else None,
            "categorias": categorias, "por_tipo": por_tipo, "compras": compras, "ventas": ventas, "rotadores": rotadores, "flujos": flujos}
-    doc["titular"], doc["resumen"] = textos(doc)
+    doc["atraso"] = (d(fin) - d(semana)).days   # días entre la última cartera publicada y el último dato de flujos
+    doc["tendencia"] = tendencia()
+    doc["titular"], doc["titular_carteras"], doc["resumen"] = textos(doc)
     return doc
 
 
@@ -267,18 +306,36 @@ def textos(D):
     liq_pp = sum(x["pp"] for x in LQ)
     y = lambda L: " y ".join(corto(x["k"]) for x in L)
     if sube and baja:
-        titular = f"Los FCI rotaron de {y(baja)} hacia {y(sube)}"
+        tit_cart = f"Los FCI rotaron de {y(baja)} hacia {y(sube)}"
     elif sube:
-        titular = f"Los FCI sumaron {y(sube)}"
+        tit_cart = f"Los FCI sumaron {y(sube)}"
     elif baja:
-        titular = f"Los FCI desarmaron {y(baja)}"
+        tit_cart = f"Los FCI desarmaron {y(baja)}"
     else:
-        titular = "Semana sin grandes cambios en las carteras de los FCI"
+        tit_cart = "Sin grandes cambios en las carteras de los FCI"
+    # el titular del informe son los flujos de la semana (el dato más nuevo); la rotación lleva el suyo, con su fecha
+    F = D["flujos"]
+    if F.get("dias"):
+        titular = (f"Los FCI sumaron {plata(F['neto'])} en suscripciones netas" if F["neto"] >= 0
+                   else f"Los FCI tuvieron rescates netos por {plata(abs(F['neto']))}") + " en la semana"
+    else:
+        titular = tit_cart
     R = []
+    if F.get("dias"):
+        tipos = [t for t in F.get("por_tipo") or [] if abs(t["flujo"]) >= 0.05 * max(1, abs(F["neto"]))]
+        ent = sorted([t for t in tipos if t["flujo"] > 0], key=lambda t: -t["flujo"])[:2]
+        sal = sorted([t for t in tipos if t["flujo"] < 0], key=lambda t: t["flujo"])[:2]
+        txt = (f"En la semana del {fd(F['desde'])} al {fd(F['hasta'])} la industria tuvo {('suscripciones netas' if F['neto'] >= 0 else 'rescates netos')} por {plata(abs(F['neto']))}"
+               + (f" y el patrimonio {'subió' if (F.get('var') or 0) >= 0 else 'bajó'} " + f"{abs(F['var']):.2f}".replace(".", ",") + f"%, hasta {plata(F['pn_fin'])}" if F.get("var") is not None else "") + ".")
+        if ent or sal:
+            frase = "; ".join(([f"entraron {', '.join(f'{plata(t['flujo'])} a {t['tipo'].lower()}' for t in ent)}"] if ent else [])
+                              + ([f"salieron {', '.join(f'{plata(abs(t['flujo']))} de {t['tipo'].lower()}' for t in sal)}"] if sal else []))
+            txt += " " + frase[0].upper() + frase[1:] + "."
+        R.append(txt)
     if sube or baja:
         partes = [f"{corto(x['k'])} {pp(x['pp'])} ({plata(x['d'], True)})" for x in sube + baja]
-        R.append(f"Entre las carteras al {fd(D['cartera_vs'])} y al {fd(D['cartera_al'])} (las últimas que publicó la CAFCI), sin contar la liquidez, "
-                 "los cambios más grandes en la cartera de la industria fueron: " + ", ".join(partes) + ".")
+        R.append(f"Carteras: las últimas publicadas en la CNV son al {fd(D['cartera_al'])} ({D.get('atraso', 0)} días antes del último dato de flujos). "
+                 f"Contra las del {fd(D['cartera_vs'])}, sin contar la liquidez, los cambios más grandes en la cartera de la industria fueron: " + ", ".join(partes) + ".")
     mov = sorted(LQ, key=lambda x: x["pp"])
     if mov and (abs(mov[0]["pp"]) >= 0.2 or abs(mov[-1]["pp"]) >= 0.2):
         R.append(f"En liquidez, el peso total {('subió' if liq_pp > 0.05 else 'bajó' if liq_pp < -0.05 else 'quedó estable')}"
@@ -293,12 +350,16 @@ def textos(D):
         if top:
             R.append(f"El más vendido fue {top['t'] or top['n']} ({corto(top['k'])}): {plata(top['d'], True)} entre {top['bajan']} fondos"
                      + (f"; además salieron de las carteras {', '.join(x['t'] for x in venc)} por vencimiento" if venc else "") + ".")
-    F = D["flujos"]
-    if F.get("dias"):
-        R.append(f"En la semana del {fd(F['desde'])} al {fd(F['hasta'])} la industria tuvo {('suscripciones netas' if F['neto'] >= 0 else 'rescates netos')} por {plata(abs(F['neto']))}"
-                 + (f" y el patrimonio {'subió' if (F.get('var') or 0) >= 0 else 'bajó'} " + f"{abs(F['var']):.2f}".replace(".", ",") + f"%, hasta {plata(F['pn_fin'])}" if F.get("var") is not None else "")
-                 + ("" if R and R[-1].endswith(".") and False else "") + ".")
-    return titular, R
+    T = D.get("tendencia") or []
+    if len(T) >= 3:
+        a0, a1 = T[0]["pesos"], T[-1]["pesos"]
+        cambios = sorted(((k, a1.get(k, 0) - a0.get(k, 0)) for k in set(a0) | set(a1) if k not in LIQUIDEZ), key=lambda kv: -abs(kv[1]))
+        cambios = [(k, v) for k, v in cambios if abs(v) >= 0.3][:3]
+        if cambios:
+            R.append(f"En las últimas {len(T)} carteras semanales ({fd(T[0]['semana'])} a {fd(T[-1]['semana'])}): "
+                     + ", ".join(f"{corto(k)} pasó de " + f"{a0.get(k, 0):.1f}".replace(".", ",") + "% a " + f"{a1.get(k, 0):.1f}".replace(".", ",") + "%"
+                                 for k, v in cambios) + " de la cartera de la industria.")
+    return titular, tit_cart, R
 
 
 # ---------------------------------------------------------------- salida
